@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Prueba pasillo</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: #000; }
+    #aviso { position: fixed; top: 10px; left: 10px; color: #fff; font-family: sans-serif; }
+  </style>
+  <script type="importmap">
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  } }
+  </script>
+</head>
+<body>
+  <div id="aviso">Clic para mirar · WASD para caminar · Esc para soltar el mouse</div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+    import { crearPasillo, ANCHO, LARGO } from './jss/pasillo.js';
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x111111);
+    scene.fog = new THREE.Fog(0x111111, 5, 45);
+
+    const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 100);
+    camera.position.set(0, 1.6, LARGO / 2 - 1);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(innerWidth, innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    crearPasillo(scene);
+
+    const controls = new PointerLockControls(camera, document.body);
+    document.addEventListener('click', () => controls.lock());
+    const teclas = {};
+    addEventListener('keydown', e => (teclas[e.code] = true));
+    addEventListener('keyup',   e => (teclas[e.code] = false));
+    const reloj = new THREE.Clock();
+
+    function animar() {
+      requestAnimationFrame(animar);
+      const v = 3 * reloj.getDelta();
+      if (controls.isLocked) {
+        if (teclas.KeyW) controls.moveForward(v);
+        if (teclas.KeyS) controls.moveForward(-v);
+        if (teclas.KeyD) controls.moveRight(v);
+        if (teclas.KeyA) controls.moveRight(-v);
+        camera.position.x = THREE.MathUtils.clamp(camera.position.x, -ANCHO / 2 + 0.3, ANCHO / 2 - 0.3);
+        camera.position.z = THREE.MathUtils.clamp(camera.position.z, -LARGO / 2 + 0.3, LARGO / 2 - 0.3);
+      }
+      renderer.render(scene, camera);
+    }
+    animar();
+
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+  </script>
+</body>
+</html>
