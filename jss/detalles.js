@@ -1,0 +1,219 @@
+import * as THREE from 'three';
+
+const FOTOS = {
+  puertaAula:      'assets/puerta_aula.jpg',
+  puertaBano:      'assets/puerta_bano.jpg',
+  ascensor:        'assets/ascensor.jpeg',
+  cartelAula:      'assets/cartel_aula.jpeg',
+  cartelBano:      'assets/cartel_bano.jpeg',
+  cartelAforo:     'assets/cartel_aforo.jpeg',
+  cartelCapacidad: 'assets/cartel_capacidad.jpeg',
+  cartelSalida:    'assets/cartel_salida.jpeg',
+};
+
+const loader = new THREE.TextureLoader();
+
+function material(color, ruta, extra = {}) {
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...extra });
+  if (ruta) {
+    loader.load(
+      ruta,
+      tex => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        mat.map = tex;
+        mat.color.set(0xffffff);
+        mat.needsUpdate = true;
+      },
+      undefined,
+      () => console.warn('No se encontró la imagen:', ruta)
+    );
+  }
+  return mat;
+}
+
+// Texto amarillo del tacho
+function texturaTacho() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 330;
+  const g = c.getContext('2d');
+  g.fillStyle = '#e3a82b';
+  g.textAlign = 'center';
+  const lineas = [['RESIDUOS', 30, 120], ['NO', 30, 165], ['APROVECHABLES', 24, 210]];
+  for (const [txt, px, y] of lineas) {
+    g.font = `bold ${px}px Arial`;
+    g.fillText(txt, 128, y);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export function crearDetalles(pasillo, { ANCHO, ALTO, LARGO }) {
+  const detalles = new THREE.Group();
+  detalles.name = 'detalles';
+  pasillo.add(detalles);
+
+  // lado: -1 = pared izquierda, 1 = pared derecha
+  const xPared = lado => (lado * ANCHO) / 2;
+
+  // ---------- Materiales ----------
+  const matAula    = material(0xa8662f, FOTOS.puertaAula);   // puerta de aula (imagen)
+  const matBano    = material(0xc8935a, FOTOS.puertaBano);   // puerta de baño (imagen)
+  const matMarco   = new THREE.MeshStandardMaterial({ color: 0x5a3a1e });
+
+  const matSalida  = new THREE.MeshStandardMaterial({ color: 0x7d8187, metalness: 0.4, roughness: 0.5 }); // escalera: solo gris
+  const matMarcoS  = new THREE.MeshStandardMaterial({ color: 0x55585c });
+  const matMetal   = new THREE.MeshStandardMaterial({ color: 0x8b9096, metalness: 0.6, roughness: 0.4 });
+
+  const matAscensor   = material(0x9a9fa3, FOTOS.ascensor, { metalness: 0.3 });
+  const matMarcoAsc   = new THREE.MeshStandardMaterial({ color: 0x6e7176 });
+  const matCartelAula = material(0xe0a526, FOTOS.cartelAula);
+  const matCartelBano = material(0xe0a526, FOTOS.cartelBano);
+  const matCartelAfo  = material(0x2b2f3a, FOTOS.cartelAforo);
+  const matCartelCap  = material(0x1f3a8a, FOTOS.cartelCapacidad);
+  const matCartelSal  = material(0x2e8b57, FOTOS.cartelSalida);
+
+  // ---------- Pieza base: plano pegado a una pared lateral ----------
+  function panel(lado, ancho, alto, y, z, mat, sep = 0.02) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(ancho, alto), mat);
+    m.position.set(xPared(lado) - lado * sep, y, z);
+    m.rotation.y = -lado * Math.PI / 2;
+    detalles.add(m);
+    return m;
+  }
+
+  function puerta(lado, z, { ancho = 1, alto = 2.1, mat = matAula, ventana = false } = {}) {
+    const g = new THREE.Group();
+    g.position.set(xPared(lado), 0, z);
+    const dentro = -lado; // hacia el centro del pasillo
+
+    const marco = new THREE.Mesh(new THREE.BoxGeometry(0.08, alto + 0.08, ancho + 0.1), matMarco);
+    marco.position.set(dentro * 0.04, (alto + 0.08) / 2, 0);
+    g.add(marco);
+
+    const hoja = new THREE.Mesh(new THREE.BoxGeometry(0.06, alto, ancho), mat);
+    hoja.position.set(dentro * 0.07, alto / 2, 0);
+    g.add(hoja);
+
+    if (ventana) 
+    {
+      const v = new THREE.Mesh(
+        new THREE.BoxGeometry(0.02, 0.8, 0.14),
+        new THREE.MeshStandardMaterial({ color: 0xc7d6d9, transparent: true, opacity: 0.6 })
+      );
+      v.position.set(dentro * 0.105, alto * 0.55, -ancho * 0.2);
+      g.add(v);
+    }
+    
+    detalles.add(g);
+  }
+
+  // ---------- Ascensor ----------
+  function ascensor(lado, z) {
+    const dentro = -lado;
+    const marco = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.45, 1.65), matMarcoAsc);
+    marco.position.set(xPared(lado) + dentro * 0.03, 1.225, z);
+    detalles.add(marco);
+    panel(lado, 1.4, 2.3, 1.15, z, matAscensor, 0.07);
+  }
+
+  // ---------- Puerta de la escalera / salida 
+  function puertaSalida() {
+    const x = ANCHO * 0.15;
+    const zf = -LARGO / 2 + 0.05;
+
+    const marco = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.2, 0.08), matMarcoS);
+    marco.position.set(x, 1.1, zf);
+    detalles.add(marco);
+
+    const hoja = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.1, 0.06), matSalida);
+    hoja.position.set(x, 1.05, zf + 0.05);
+    detalles.add(hoja);
+
+    const barra = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.05, 0.05), matMetal);
+    barra.position.set(x, 1.0, zf + 0.11);
+    detalles.add(barra);
+
+    const cartel = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 0.3), matCartelSal);
+    cartel.position.set(x, 2.4, zf + 0.04);
+    detalles.add(cartel);
+  }
+
+  // ---------- Tacho de basura ----------
+  function tacho(lado, z) {
+    const r = 0.22, h = 0.95;
+    const g = new THREE.Group();
+    g.position.set(xPared(lado) - lado * (r + 0.05), 0, z);
+
+    const cuerpo = new THREE.Mesh(
+      new THREE.CylinderGeometry(r, r, h, 28),
+      new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.55 })
+    );
+    cuerpo.position.y = h / 2;
+    g.add(cuerpo);
+
+    const tapa = new THREE.Mesh(
+      new THREE.CylinderGeometry(r + 0.01, r + 0.01, 0.05, 28),
+      new THREE.MeshStandardMaterial({ color: 0x2c2c2c })
+    );
+    tapa.position.y = h + 0.025;
+    g.add(tapa);
+
+    // Letrero amarillo curvo, mirando al centro del pasillo
+    const centro = -lado * Math.PI / 2, abierto = 1.5;
+    const letrero = new THREE.Mesh(
+      new THREE.CylinderGeometry(r + 0.002, r + 0.002, 0.4, 28, 1, true, centro - abierto / 2, abierto),
+      new THREE.MeshStandardMaterial({ map: texturaTacho(), transparent: true })
+    );
+    letrero.position.y = 0.35;
+    g.add(letrero);
+
+    detalles.add(g);
+  }
+
+  // ---------- Banco ----------
+  function banco(lado, z) {
+    const g = new THREE.Group();
+    g.position.set(xPared(lado) - lado * 0.3, 0, z);
+    const madera = new THREE.MeshStandardMaterial({ color: 0xb07a4a, roughness: 0.6 });
+    const metal  = new THREE.MeshStandardMaterial({ color: 0x6b7075, metalness: 0.5, roughness: 0.5 });
+
+    const asiento = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.05, 1.4), madera);
+    asiento.position.y = 0.45;
+    g.add(asiento);
+
+    for (const dz of [-0.6, 0.6]) {
+      for (const dx of [-0.18, 0.18]) {
+        const pata = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.43, 0.04), metal);
+        pata.position.set(dx, 0.215, dz);
+        g.add(pata);
+      }
+      const barra = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.04, 0.04), metal);
+      barra.position.set(0, 0.3, dz);
+      g.add(barra);
+    }
+    detalles.add(g);
+  }
+
+  // =====================================================
+  //  COLOCACIÓN DE DETALLES EN EL PASILLO
+  // =====================================================
+
+  // Pared izquierda
+  tacho(-1, 15);
+  panel(-1, 0.55, 0.47, 1.55, 9.7, matCartelAula);        // AULA B-301
+  panel(-1, 0.55, 0.21, 1.25, 9.7, matCartelAfo);         // AFORO 40
+  puerta(-1, 3, { ancho: 1.9, mat: matBano });            // baño: las dos puertas juntas
+  panel(-1, 0.6, 0.53, 1.5, 4.6, matCartelBano);           // BAÑO HOMBRES
+  puerta(-1, -8, { mat: matAula });                       // otra aula
+  puerta(-1, 11, { mat: matAula, ventana: true });
+
+  // Pared derecha
+  ascensor(1, 12);
+  panel(1, 0.4, 0.6, 1.3, 10.4, matCartelCap);            // capacidad del ascensor
+  banco(1, 5);
+  puerta(1, -4, { mat: matAula });
+
+  // Fondo
+  puertaSalida();
+}

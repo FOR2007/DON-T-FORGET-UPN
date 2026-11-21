@@ -1,13 +1,13 @@
 import * as THREE from 'three';
+import { crearDetalles } from './detalles.js';
 
-// Medidas aproximadas: midan el pasillo real con pasos o cinta y ajusten
 export const ANCHO = 6;       // m
 export const ALTO = 3.2;        // m
 export const LARGO = 40;      // m
 const ALTO_PARED = 2.7;       // parte sólida; arriba van las ventanas
 const TILE = ANCHO / 5;             // lado de cada loseta en m
 
-// Piso: losetas beige con una franja marrón que se repite
+// Piso: losetas beige con una franja marrón 
 function texturaPiso() {
   const cols = 5, filas = 7, px = 64;
   const c = document.createElement('canvas');
@@ -61,7 +61,7 @@ export function crearPasillo(scene) {
   add(new THREE.PlaneGeometry(ANCHO, LARGO), matPiso,  [0, 0, 0],    [-Math.PI / 2, 0, 0]);
   add(new THREE.PlaneGeometry(ANCHO, LARGO), matTecho, [0, ALTO, 0], [ Math.PI / 2, 0, 0]);
 
-  // Paredes laterales (izquierda blanca, derecha gris, como en la foto)
+  // Paredes laterales
   const altoBanda = ALTO - ALTO_PARED;
   const yBanda = ALTO_PARED + altoBanda / 2;
 
@@ -108,6 +108,7 @@ export function crearPasillo(scene) {
   }
 
   pasillo.add(new THREE.AmbientLight(0xffffff, 0.5));
+  crearDetalles(pasillo, { ANCHO, ALTO, LARGO });
   scene.add(pasillo);
   return pasillo;
 }
