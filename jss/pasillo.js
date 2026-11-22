@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { crearDetalles } from './detalles.js';
 import { crearNicho, tramosPared } from './nicho_baños.js';
+import { crearExtremo } from './extremos.js';
 
 export const ANCHO = 6;       // m
 export const ALTO = 3.2;        // m
@@ -51,6 +52,7 @@ export function crearPasillo(scene) {
   const matZocalo  = new THREE.MeshStandardMaterial({ color: 0xc9bfa8 });
   const matMarco   = new THREE.MeshStandardMaterial({ color: 0x3a3a3a });
   const matAmarillo = new THREE.MeshStandardMaterial({ color: 0xe3a82b });
+  matAmarillo.name = 'exterior';
   const matVidrio  = new THREE.MeshStandardMaterial({
     color: 0xbfd6d6, transparent: true, opacity: 0.25
   });
@@ -83,8 +85,8 @@ export function crearPasillo(scene) {
     }
 
     // Ventanas altas: fondo amarillo + vidrio + marcos
-    add(new THREE.PlaneGeometry(LARGO, altoBanda), matAmarillo,
-        [lado * (ANCHO / 2 + 0.1), yBanda, 0], [0, rotY, 0]);
+    add(new THREE.PlaneGeometry(LARGO + 4, altoBanda + 1), matAmarillo, [lado * (ANCHO / 2 + 0.1), yBanda + 0.5, 0], [0, rotY, 0]);
+        [lado * (ANCHO / 2 + 0.1), yBanda, 0], [0, rotY, 0];
     add(new THREE.PlaneGeometry(LARGO, altoBanda), matVidrio,
         [x, yBanda, 0], [0, rotY, 0]);
     add(new THREE.BoxGeometry(0.08, 0.06, LARGO), matMarco,
@@ -96,8 +98,8 @@ export function crearPasillo(scene) {
   }
 
   // Extremos: fondo muy luminoso (salida) e inicio normal
-  add(new THREE.PlaneGeometry(ANCHO, ALTO), matFondo,  [0, ALTO / 2, -LARGO / 2]);
-  add(new THREE.PlaneGeometry(ANCHO, ALTO), matBlanca, [0, ALTO / 2,  LARGO / 2], [0, Math.PI, 0]);
+  //add(new THREE.PlaneGeometry(ANCHO, ALTO), matFondo,  [0, ALTO / 2, -LARGO / 2]);
+  //add(new THREE.PlaneGeometry(ANCHO, ALTO), matBlanca, [0, ALTO / 2,  LARGO / 2], [0, Math.PI, 0]);
 
   // Luces redondas de techo y detectores de humo
   for (let z = -LARGO / 2 + 3; z < LARGO / 2; z += 4) {
@@ -113,8 +115,13 @@ export function crearPasillo(scene) {
   }
 
   pasillo.add(new THREE.AmbientLight(0xffffff, 0.5));
+  pasillo.userData.zonasCaminables = [
+  { x0: -ANCHO/2 + 0.3, x1: ANCHO/2 - 0.3, z0: -LARGO/2 + 0.3, z1: LARGO/2 - 0.3 }
+];
   crearDetalles(pasillo, { ANCHO, ALTO, LARGO });
   crearNicho(pasillo, { ANCHO, ALTO });
+  crearExtremo(pasillo, { ANCHO, ALTO, LARGO }, { extremo: 'fondo' });
+  crearExtremo(pasillo, { ANCHO, ALTO, LARGO }, { extremo: 'inicio', lateral: 'ascensor' });
   scene.add(pasillo);
   return pasillo;
 }

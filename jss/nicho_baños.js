@@ -111,5 +111,11 @@ export function crearNicho(pasillo, { ANCHO, ALTO }) {
   luz.position.set(xC, NH - 0.3, zc);
   nicho.add(luz);
 
+  // Zona por donde el jugador puede caminar: entra al nicho
+  const m = 0.3;                      // margen para no pegarse a las paredes
+  const xa = xF - s * m;              // límite cerca del fondo del nicho
+  const xb = xP - s * 0.5;            // se mete 0.5 m al pasillo para que las zonas se unan
+  const zonas = pasillo.userData.zonasCaminables = pasillo.userData.zonasCaminables || [];
+  zonas.push({ x0: Math.min(xa, xb), x1: Math.max(xa, xb), z0: z0 + m, z1: z1 - m });
   return nicho;
 }
