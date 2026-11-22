@@ -1,21 +1,31 @@
 import * as THREE from 'three';
 import { NICHO } from './nicho_baños.js';
 
-const FOTOS = {
+export const FOTOS = {
   puertaAula:      'assets/puerta_aula.jpg',
   puertaBano:      'assets/puerta_bano.jpg',
   ascensor:        'assets/ascensor.jpeg',
   cartelAula:      'assets/cartel_aula.jpeg',
   cartelBano:      'assets/cartel_bano.jpeg',
   cartelBanoMujeres:'assets/cartel_bano_mujeres.jpeg',
+  maquinaRoja:     'assets/maquina_roja.jpg',
+  maquinaSnacks:    'assets/maquina_snacks.jpg',
+  cartelCortafuego: 'assets/cartel_cortafuego.jpg',
+  cartelEmpuje:     'assets/cartel_empuje.jpg',
   cartelAforo:     'assets/cartel_aforo.jpeg',
   cartelCapacidad: 'assets/cartel_capacidad.jpeg',
   cartelSalida:    'assets/cartel_salida.jpeg',
+  cartelB302: 'assets/cartel_aula_b302.jpeg',
+  cartelB303: 'assets/cartel_aula_b303.jpeg',
+  cartelB304: 'assets/cartel_aula_b304.jpeg',
+  cartelB305: 'assets/cartel_aula_b305.jpeg',
+  cartelB306: 'assets/cartel_aula_b306.jpeg',
+  cartelB307: 'assets/cartel_aula_b307.jpeg',
 };
 
 const loader = new THREE.TextureLoader();
 
-function material(color, ruta, extra = {}) {
+export function material(color, ruta, extra = {}) {
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...extra });
   if (ruta) {
     loader.load(
@@ -132,7 +142,7 @@ export function crearDetalles(pasillo, { ANCHO, ALTO, LARGO }) {
     return m;
   }
 
-  function puerta(lado, z, { ancho = 1, alto = 2.1, mat = matAula, ventana = false } = {}) {
+function puerta(lado, z, { ancho = 1, alto = 2.1, mat = matAula, ventana = false, manija = false } = {}) {
     const g = new THREE.Group();
     g.position.set(xPared(lado), 0, z);
     const dentro = -lado; // hacia el centro del pasillo
@@ -144,6 +154,12 @@ export function crearDetalles(pasillo, { ANCHO, ALTO, LARGO }) {
     const hoja = new THREE.Mesh(new THREE.BoxGeometry(0.06, alto, ancho), mat);
     hoja.position.set(dentro * 0.07, alto / 2, 0);
     g.add(hoja);
+
+        if (manija) {            
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.4, 0.035), matMetal);
+      m.position.set(dentro * 0.12, 1.0, ancho * 0.38);
+      g.add(m);
+    }
 
     if (ventana) 
     {
@@ -187,6 +203,7 @@ export function crearDetalles(pasillo, { ANCHO, ALTO, LARGO }) {
     const cartel = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 0.3), matCartelSal);
     cartel.position.set(x, 2.4, zf + 0.04);
     detalles.add(cartel);
+    
   }
 
   // ---------- Tacho de basura ----------
@@ -296,20 +313,31 @@ export function crearDetalles(pasillo, { ANCHO, ALTO, LARGO }) {
 
   // Pared izquierda
   tacho(-1, 15);
-  panel(-1, 0.55, 0.47, 1.55, 9.7, matCartelAula);        // AULA B-301
-  panel(-1, 0.55, 0.21, 1.25, 9.7, matCartelAfo);         // AFORO 40
   //puerta(-1, 3, { ancho: 1.9, mat: matBano });            // baño: las dos puertas juntas
   //panel(-1, 0.6, 0.53, 1.5, 4.6, matCartelBano);           // BAÑO HOMBRES
   //puerta(-1, -8, { mat: matAula });                       // otra aula
-  puerta(-1, 11, { mat: matAula, ventana: true });
   // Nicho de los baños
   banos();
   // Pared derecha
-  ascensor(1, 12);
-  panel(1, 0.4, 0.6, 1.3, 10.4, matCartelCap);            // capacidad del ascensor
+  //ascensor(1, 12);
+  //panel(1, 0.4, 0.6, 1.3, 10.4, matCartelCap);            // capacidad del ascensor
   banco(1, 8);
-  puerta(1, -4, { mat: matAula });
+  // ---------- AULAS: puerta + manija larga + cartel con su número + aforo ----------
+  const matCartelAulaB = {};
+  function aula(lado, z, fotoCartel) {
+  puerta(lado, z, { mat: matAula, ventana: true, manija: true });
+  matCartelAulaB[fotoCartel] = matCartelAulaB[fotoCartel] || material(0xe0a526, fotoCartel);
+  panel(lado, 0.55, 0.47, 1.55, z - 1.3, matCartelAulaB[fotoCartel]);   // AULA B-30x
+  panel(lado, 0.55, 0.21, 1.15, z - 1.3, matCartelAfo);                 // AFORO
+}
+//    lado, z,   cartel
+  aula(-1,  11,  FOTOS.cartelAula);    // B-301
+  aula(-1, -2.5, FOTOS.cartelB303);    // antes de la banca de los baños
+  aula(-1, -15,  FOTOS.cartelB305);    // pasando los baños
+  aula( 1,  16,  FOTOS.cartelB302);    // al lado del ascensor
+  aula( 1,   4,  FOTOS.cartelB304);    // al centro
+  aula( 1,  -4,  FOTOS.cartelB306);    // frente al nicho
+  aula( 1, -15,  FOTOS.cartelB307);    // pasando los baños
 
-  // Fondo
-  puertaSalida();
+  //puertaSalida();  // salida a la escalera: ya se hace en extremos.js
 }

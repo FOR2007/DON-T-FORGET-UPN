@@ -20,10 +20,9 @@
     import * as THREE from 'three';
     import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
     import { crearPasillo, ANCHO, LARGO } from './jss/pasillo.js';
+    import { crearIluminacion } from './jss/iluminacion.js';
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x111111);
-    scene.fog = new THREE.Fog(0x111111, 5, 45);
+    const scene = new THREE.Scene();                           
 
     const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 100);
     camera.position.set(0, 1.6, LARGO / 2 - 1);
@@ -33,6 +32,17 @@
     document.body.appendChild(renderer.domElement);
 
     const pasillo = crearPasillo(scene);
+    const luces = crearIluminacion(scene, pasillo);
+    luces.aplicar('dia');
+
+    // Solo para probar: tecla 1 = día, tecla 2 = noche
+    addEventListener('keydown', e => {
+      if (e.code === 'Digit1') luces.aplicar('dia');
+      if (e.code === 'Digit2') luces.aplicar('noche');
+    });
+
+
+
     const colisiones = pasillo.userData.colisiones || [];
     const RADIO = 0.3;   // "grosor" del jugador
 
@@ -44,6 +54,10 @@
       return false;
     }
 
+    const zonas = pasillo.userData.zonasCaminables || [];
+    const caminable = (x, z) => zonas.some(r => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1);
+    const valido = (x, z) => caminable(x, z) && !chocaConObjeto(x, z);
+
     const controls = new PointerLockControls(camera, document.body);
     document.addEventListener('click', () => controls.lock());
     const teclas = {};
@@ -52,6 +66,8 @@
     const reloj = new THREE.Clock();
 
     function animar() {
+
+      luces.actualizar(performance.now() / 1000);
       requestAnimationFrame(animar);
       const v = 3 * reloj.getDelta();
       if (controls.isLocked) {
@@ -60,19 +76,13 @@
         if (teclas.KeyS) controls.moveForward(-v);
         if (teclas.KeyD) controls.moveRight(v);
         if (teclas.KeyA) controls.moveRight(-v);
-        camera.position.x = THREE.MathUtils.clamp(camera.position.x, -ANCHO / 2 + 0.3, ANCHO / 2 - 0.3);
-        camera.position.z = THREE.MathUtils.clamp(camera.position.z, -LARGO / 2 + 0.3, LARGO / 2 - 0.3);
         
-        // Choque con objetos sólidos
-        if (chocaConObjeto(camera.position.x, camera.position.z)) {
+        // Validación de zona caminable y choque con objetos sólidos
+        if (!valido(camera.position.x, camera.position.z)) {
           const nx = camera.position.x, nz = camera.position.z;
-          camera.position.x = antes.x; camera.position.z = nz;
-          if (chocaConObjeto(camera.position.x, camera.position.z)) {
-            camera.position.x = nx; camera.position.z = antes.z;
-            if (chocaConObjeto(camera.position.x, camera.position.z)) {
-              camera.position.x = antes.x; camera.position.z = antes.z;
-            }
-          }
+          if (valido(antes.x, nz))      camera.position.x = antes.x;   // desliza por la pared
+          else if (valido(nx, antes.z)) camera.position.z = antes.z;
+          else { camera.position.x = antes.x; camera.position.z = antes.z; }
         }
       }
       renderer.render(scene, camera);
