@@ -32,7 +32,17 @@
     renderer.setSize(innerWidth, innerHeight);
     document.body.appendChild(renderer.domElement);
 
-    crearPasillo(scene);
+    const pasillo = crearPasillo(scene);
+    const colisiones = pasillo.userData.colisiones || [];
+    const RADIO = 0.3;   // "grosor" del jugador
+
+    function chocaConObjeto(x, z) {
+      for (const b of colisiones) {
+        if (x > b.min.x - RADIO && x < b.max.x + RADIO &&
+            z > b.min.z - RADIO && z < b.max.z + RADIO) return true;
+      }
+      return false;
+    }
 
     const controls = new PointerLockControls(camera, document.body);
     document.addEventListener('click', () => controls.lock());
@@ -45,12 +55,25 @@
       requestAnimationFrame(animar);
       const v = 3 * reloj.getDelta();
       if (controls.isLocked) {
+        const antes = camera.position.clone();
         if (teclas.KeyW) controls.moveForward(v);
         if (teclas.KeyS) controls.moveForward(-v);
         if (teclas.KeyD) controls.moveRight(v);
         if (teclas.KeyA) controls.moveRight(-v);
         camera.position.x = THREE.MathUtils.clamp(camera.position.x, -ANCHO / 2 + 0.3, ANCHO / 2 - 0.3);
         camera.position.z = THREE.MathUtils.clamp(camera.position.z, -LARGO / 2 + 0.3, LARGO / 2 - 0.3);
+        
+        // Choque con objetos sólidos
+        if (chocaConObjeto(camera.position.x, camera.position.z)) {
+          const nx = camera.position.x, nz = camera.position.z;
+          camera.position.x = antes.x; camera.position.z = nz;
+          if (chocaConObjeto(camera.position.x, camera.position.z)) {
+            camera.position.x = nx; camera.position.z = antes.z;
+            if (chocaConObjeto(camera.position.x, camera.position.z)) {
+              camera.position.x = antes.x; camera.position.z = antes.z;
+            }
+          }
+        }
       }
       renderer.render(scene, camera);
     }

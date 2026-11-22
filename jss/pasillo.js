@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { crearDetalles } from './detalles.js';
+import { crearNicho, tramosPared } from './nicho_baños.js';
 
 export const ANCHO = 6;       // m
 export const ALTO = 3.2;        // m
@@ -69,13 +70,17 @@ export function crearPasillo(scene) {
     const rotY = -lado * Math.PI / 2;
     const x = lado * ANCHO / 2;
 
-    // Pared sólida
-    add(new THREE.PlaneGeometry(LARGO, ALTO_PARED), lado < 0 ? matBlanca : matGris,
-        [x, ALTO_PARED / 2, 0], [0, rotY, 0]);
+        // Pared sólida y zócalo, por tramos (la derecha lleva el hueco del nicho)
+    for (const [za, zb] of tramosPared(lado, LARGO)) {
+      const largoTramo = zb - za;
+      const zMedio = (za + zb) / 2;
 
-    // Zócalo
-    add(new THREE.BoxGeometry(0.03, 0.12, LARGO), matZocalo,
-        [lado * (ANCHO / 2 - 0.015), 0.06, 0]);
+      add(new THREE.PlaneGeometry(largoTramo, ALTO_PARED), lado < 0 ? matBlanca : matGris,
+          [x, ALTO_PARED / 2, zMedio], [0, rotY, 0]);
+
+      add(new THREE.BoxGeometry(0.03, 0.12, largoTramo), matZocalo,
+          [lado * (ANCHO / 2 - 0.015), 0.06, zMedio]);
+    }
 
     // Ventanas altas: fondo amarillo + vidrio + marcos
     add(new THREE.PlaneGeometry(LARGO, altoBanda), matAmarillo,
@@ -109,6 +114,7 @@ export function crearPasillo(scene) {
 
   pasillo.add(new THREE.AmbientLight(0xffffff, 0.5));
   crearDetalles(pasillo, { ANCHO, ALTO, LARGO });
+  crearNicho(pasillo, { ANCHO, ALTO });
   scene.add(pasillo);
   return pasillo;
 }
