@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { NICHO } from './nicho_baños.js';
 
 const FOTOS = {
   puertaAula:      'assets/puerta_aula.jpg',
@@ -6,6 +7,7 @@ const FOTOS = {
   ascensor:        'assets/ascensor.jpeg',
   cartelAula:      'assets/cartel_aula.jpeg',
   cartelBano:      'assets/cartel_bano.jpeg',
+  cartelBanoMujeres:'assets/cartel_bano_mujeres.jpeg',
   cartelAforo:     'assets/cartel_aforo.jpeg',
   cartelCapacidad: 'assets/cartel_capacidad.jpeg',
   cartelSalida:    'assets/cartel_salida.jpeg',
@@ -48,10 +50,56 @@ function texturaTacho() {
   return t;
 }
 
+// Puerta gris del tablero eléctrico con su cartel de riesgo 
+function texturaTablero() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 540;
+  const g = c.getContext('2d');
+  g.fillStyle = '#a3a6ab';               // puerta gris
+  g.fillRect(0, 0, 256, 540);
+  g.strokeStyle = '#74777d';             // borde hundido
+  g.lineWidth = 8;
+  g.strokeRect(18, 18, 220, 504);
+
+  g.fillStyle = '#f4f4f0';               // cartel blanco
+  g.fillRect(70, 150, 116, 150);
+  g.strokeStyle = '#222';
+  g.lineWidth = 3;
+  g.strokeRect(70, 150, 116, 150);
+
+  g.beginPath();                         // triángulo de advertencia
+  g.moveTo(128, 162); g.lineTo(172, 232); g.lineTo(84, 232); g.closePath();
+  g.stroke();
+
+  g.fillStyle = '#222';                  // rayo
+  g.beginPath();
+  g.moveTo(132, 178); g.lineTo(114, 212); g.lineTo(127, 212);
+  g.lineTo(122, 228); g.lineTo(144, 196); g.lineTo(131, 196); g.closePath();
+  g.fill();
+
+  g.textAlign = 'center';
+  g.font = 'bold 14px Arial';
+  g.fillText('ATENCIÓN', 128, 256);
+  g.font = '11px Arial';
+  g.fillText('RIESGO ELÉCTRICO', 128, 276);
+
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 export function crearDetalles(pasillo, { ANCHO, ALTO, LARGO }) {
   const detalles = new THREE.Group();
   detalles.name = 'detalles';
   pasillo.add(detalles);
+
+    // Lista de objetos sólidos que el jugador no puede atravesar.Colisión
+  const colisiones = [];
+  pasillo.userData.colisiones = colisiones;
+  function hacerSolido(objeto) {
+    objeto.updateMatrixWorld(true);
+    colisiones.push(new THREE.Box3().setFromObject(objeto));
+  }
 
   // lado: -1 = pared izquierda, 1 = pared derecha
   const xPared = lado => (lado * ANCHO) / 2;
@@ -72,6 +120,8 @@ export function crearDetalles(pasillo, { ANCHO, ALTO, LARGO }) {
   const matCartelAfo  = material(0x2b2f3a, FOTOS.cartelAforo);
   const matCartelCap  = material(0x1f3a8a, FOTOS.cartelCapacidad);
   const matCartelSal  = material(0x2e8b57, FOTOS.cartelSalida);
+  const matCartelBanoM = material(0xe0a526, FOTOS.cartelBanoMujeres);
+  const matTablero    = new THREE.MeshStandardMaterial({ map: texturaTablero(), roughness: 0.6 });
 
   // ---------- Pieza base: plano pegado a una pared lateral ----------
   function panel(lado, ancho, alto, y, z, mat, sep = 0.02) {
@@ -193,6 +243,51 @@ export function crearDetalles(pasillo, { ANCHO, ALTO, LARGO }) {
       g.add(barra);
     }
     detalles.add(g);
+    hacerSolido(g); 
+  }
+
+    // ---------- Baños (dentro del nicho) ----------
+  function banos() {
+    const s = NICHO.lado;
+    const xP = s * ANCHO / 2;                    // pared del pasillo donde está el nicho
+    const xF = xP + s * NICHO.prof;              // fondo del nicho
+    const zH = NICHO.zc + s * NICHO.largo / 2;   // pared lateral de HOMBRES (a la derecha de quien mira el nicho)
+    const zM = NICHO.zc - s * NICHO.largo / 2;   // pared lateral de MUJERES (a la izquierda)
+
+    // Puerta pegada a una pared lateral del nicho, mirando hacia adentro
+    function puertaLateral(zPared) {
+      const dir = Math.sign(NICHO.zc - zPared);  // +1 o -1: hacia dónde mira la puerta
+      const g = new THREE.Group();
+      g.position.set(xP + s * 1.1, 0, zPared);   // a 1.1 m de la entrada: queda "escondida"
+
+      const marco = new THREE.Mesh(new THREE.BoxGeometry(1.05, 2.18, 0.08), matMarco);
+      marco.position.set(0, 1.09, dir * 0.04);
+      g.add(marco);
+
+      const hoja = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.1, 0.06), matBano);
+      hoja.position.set(0, 1.05, dir * 0.07);
+      g.add(hoja);
+
+      const manija = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 12), matMetal);
+      manija.position.set(s * 0.36, 1.0, dir * 0.12);
+      g.add(manija);
+
+      detalles.add(g);
+    }
+    puertaLateral(zM);   // mujeres
+    puertaLateral(zH);   // hombres
+
+    // Tablero eléctrico: pared recta, en el centro del fondo
+    const tablero = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.9), matTablero);
+    tablero.position.set(xF - s * 0.02, 1.05, NICHO.zc);
+    tablero.rotation.y = -s * Math.PI / 2;
+    detalles.add(tablero);
+
+    // Carteles amarillos: en la pared del pasillo, a cada lado de la entrada
+    const fuera = z => z + Math.sign(z - NICHO.zc) * 0.55;
+    panel(s, 0.6, 0.53, 1.55, fuera(zM), matCartelBanoM);   // BAÑO MUJERES
+    panel(s, 0.6, 0.53, 1.55, fuera(zH), matCartelBano);    // BAÑO HOMBRES
+    banco(s, zM + Math.sign(zM - NICHO.zc) * 1.6);
   }
 
   // =====================================================
@@ -203,15 +298,16 @@ export function crearDetalles(pasillo, { ANCHO, ALTO, LARGO }) {
   tacho(-1, 15);
   panel(-1, 0.55, 0.47, 1.55, 9.7, matCartelAula);        // AULA B-301
   panel(-1, 0.55, 0.21, 1.25, 9.7, matCartelAfo);         // AFORO 40
-  puerta(-1, 3, { ancho: 1.9, mat: matBano });            // baño: las dos puertas juntas
-  panel(-1, 0.6, 0.53, 1.5, 4.6, matCartelBano);           // BAÑO HOMBRES
-  puerta(-1, -8, { mat: matAula });                       // otra aula
+  //puerta(-1, 3, { ancho: 1.9, mat: matBano });            // baño: las dos puertas juntas
+  //panel(-1, 0.6, 0.53, 1.5, 4.6, matCartelBano);           // BAÑO HOMBRES
+  //puerta(-1, -8, { mat: matAula });                       // otra aula
   puerta(-1, 11, { mat: matAula, ventana: true });
-
+  // Nicho de los baños
+  banos();
   // Pared derecha
   ascensor(1, 12);
   panel(1, 0.4, 0.6, 1.3, 10.4, matCartelCap);            // capacidad del ascensor
-  banco(1, 5);
+  banco(1, 8);
   puerta(1, -4, { mat: matAula });
 
   // Fondo
