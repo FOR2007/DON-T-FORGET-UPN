@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Don't Forget UPN</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  } }
+  </script>
+</head>
+<body>
+  <div id="juego"></div>
+
+  <!-- HUD: placa amarilla (como los carteles del pasillo) + avisos -->
+  <div id="hud" class="oculto">
+    <div id="placa">Ronda <b id="placa-n">0</b> de <span id="placa-meta">8</span></div>
+    <div id="mensaje"></div>
+  </div>
+  <div id="debug" class="oculto"></div>
+  <div id="fade"></div>
+
+  <!-- PANTALLA DE INICIO (provisional): cuando suba la definitiva, su botón solo debe llamar a window.juego.iniciar() -->
+  <section id="pantalla-inicio" class="pantalla">
+    <h1>Don't Forget UPN</h1>
+    <p>Camina por el pasillo y fíjate en cada detalle.</p>
+    <p>Si todo está normal, sigue hasta el fondo.<br>Si notas algo distinto, regresa al inicio.</p>
+    <p class="aparte">Resuelve 8 rondas seguidas para salir. Un error te devuelve a 0.</p>
+    <button id="btn-jugar">Entrar al pasillo</button>
+    <p class="controles">W A S D para caminar · Mouse para mirar · Esc para pausar</p>
+  </section>
+
+  <section id="pantalla-pausa" class="pantalla oculto">
+    <h1>En pausa</h1>
+    <p>Haz clic para continuar.</p>
+  </section>
+
+  <section id="pantalla-fin" class="pantalla oculto">
+    <h1 id="fin-titulo"></h1>
+    <p id="fin-texto"></p>
+    <button id="btn-reiniciar">Jugar de nuevo</button>
+  </section>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

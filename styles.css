@@ -1,0 +1,83 @@
+:root {
+  --amarillo: #e3a82b;      /* el mismo amarillo de los carteles y las ventanas del pasillo */
+  --tinta: #23211c;
+  --papel: #f2efe6;
+  --ok: #8fd19e;
+  --error: #f0968c;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #000;
+  color: var(--papel);
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+}
+#juego, #juego canvas { display: block; position: fixed; inset: 0; }
+
+.oculto { display: none !important; }
+
+/* ---------- HUD ---------- */
+#hud { position: fixed; top: 20px; left: 0; right: 0; z-index: 10; pointer-events: none;
+       display: flex; flex-direction: column; align-items: center; gap: 12px; }
+#placa {
+  background: var(--amarillo);
+  color: var(--tinta);
+  padding: 8px 22px;
+  border-radius: 4px;
+  border: 2px solid #a87a14;
+  font-size: 1.15rem;
+  box-shadow: 0 2px 0 #a87a14;
+}
+#placa b { font-size: 1.5rem; }
+
+#mensaje {
+  opacity: 0;
+  padding: 8px 16px;
+  background: rgba(10, 12, 18, .78);
+  border-left: 4px solid var(--ok);
+  border-radius: 3px;
+  transition: opacity .25s;
+}
+#mensaje.visible { opacity: 1; }
+#mensaje.error { border-left-color: var(--error); }
+
+#debug { position: fixed; left: 12px; bottom: 12px; z-index: 60; pointer-events: none;
+         font: 13px/1.4 ui-monospace, Consolas, monospace;
+         background: rgba(0, 0, 0, .7); color: #9fe39f; padding: 6px 10px; border-radius: 3px; }
+
+/* ---------- Fundido a negro entre rondas ---------- */
+#fade { position: fixed; inset: 0; z-index: 50; background: #000; opacity: 0;
+        pointer-events: none; transition: opacity .35s; }
+#fade.on { opacity: 1; }
+
+/* ---------- Pantallas ---------- */
+.pantalla {
+  position: fixed; inset: 0; z-index: 40;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 24px; text-align: center;
+  background: rgba(8, 10, 16, .86);
+}
+.pantalla h1 { margin: 0 0 20px; font-size: clamp(2rem, 6vw, 3.4rem); font-weight: 700; letter-spacing: -0.01em; }
+.pantalla p { margin: 0 0 14px; max-width: 34rem; line-height: 1.5; font-size: 1.05rem; }
+.pantalla .aparte { opacity: .75; font-size: .95rem; }
+.pantalla .controles { margin-top: 22px; opacity: .6; font-size: .9rem; }
+
+button {
+  margin-top: 10px;
+  padding: 12px 28px;
+  font: inherit; font-size: 1.05rem; font-weight: 600;
+  color: var(--tinta);
+  background: var(--amarillo);
+  border: 2px solid #a87a14;
+  border-radius: 4px;
+  cursor: pointer;
+}
+button:hover { background: #f0b83c; }
+button:focus-visible { outline: 3px solid var(--papel); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  #fade, #mensaje { transition: none; }
+}

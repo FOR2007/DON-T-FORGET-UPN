@@ -108,7 +108,9 @@ export function crearDetalles(pasillo, { ANCHO, ALTO, LARGO }) {
   pasillo.userData.colisiones = colisiones;
   function hacerSolido(objeto) {
     objeto.updateMatrixWorld(true);
-    colisiones.push(new THREE.Box3().setFromObject(objeto));
+    const caja = new THREE.Box3().setFromObject(objeto);
+    objeto.userData.caja = caja;      // las anomalías pueden poner caja.activo = false
+    colisiones.push(caja);
   }
 
   // lado: -1 = pared izquierda, 1 = pared derecha
@@ -138,6 +140,7 @@ export function crearDetalles(pasillo, { ANCHO, ALTO, LARGO }) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(ancho, alto), mat);
     m.position.set(xPared(lado) - lado * sep, y, z);
     m.rotation.y = -lado * Math.PI / 2;
+    m.userData.tipo = 'cartel';
     detalles.add(m);
     return m;
   }
@@ -171,6 +174,7 @@ function puerta(lado, z, { ancho = 1, alto = 2.1, mat = matAula, ventana = false
       g.add(v);
     }
     
+    g.userData.tipo = 'puerta';
     detalles.add(g);
   }
 
@@ -235,6 +239,7 @@ function puerta(lado, z, { ancho = 1, alto = 2.1, mat = matAula, ventana = false
     letrero.position.y = 0.35;
     g.add(letrero);
 
+    g.userData.tipo = 'tacho';
     detalles.add(g);
   }
 
@@ -259,6 +264,7 @@ function puerta(lado, z, { ancho = 1, alto = 2.1, mat = matAula, ventana = false
       barra.position.set(0, 0.3, dz);
       g.add(barra);
     }
+    g.userData.tipo = 'banco';
     detalles.add(g);
     hacerSolido(g); 
   }
