@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { crearPasillo, ANCHO, ALTO, LARGO } from './pasillo.js';
 import { crearIluminacion } from './iluminacion.js';
+import { crearSombrasBase } from './sombras.js';
 
 // Donde aparece el jugador al empezar cada ronda: cerca del inicio, mirando al fondo (-z).
 export const SPAWN = { x: 0, z: LARGO / 2 - 1.5 };
@@ -12,6 +13,7 @@ export function crearEscena() {
   camera.position.set(SPAWN.x, 1.6, SPAWN.z);
 
   const pasillo = crearPasillo(scene);
+  crearSombrasBase(pasillo);
   const luces = crearIluminacion(scene, pasillo);
   luces.aplicar('dia');
 

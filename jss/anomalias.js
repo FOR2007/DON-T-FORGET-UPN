@@ -46,44 +46,60 @@ const bancaDesaparece = {
 };
 
 // ---------------------------------------------------------------------
-// 2. Aparece una puerta adicional en la pared (sin cartel, como "olvidada")
+// 2. Puertas extra: una sola puerta, o el pasillo lleno de ellas
 // ---------------------------------------------------------------------
 const SITIOS_PUERTA = [            // huecos libres de pared (ver detalles.js)
+  { lado: -1, z: 3 },
   { lado: -1, z: 6.5 },
+  { lado: -1, z: 13.5 },
+  { lado:  1, z: 0 },
   { lado:  1, z: -10 },
   { lado:  1, z: 12 },
 ];
+
+// Construye una puerta sin cartel (como "olvidada") pegada a la pared
+function construirPuertaExtra(pasillo, dims, { lado, z }) {
+  const alto = 2.1, ancho = 1, dentro = -lado;
+  const g = new THREE.Group();
+  g.position.set(lado * dims.ANCHO / 2, 0, z);
+
+  const marco = new THREE.Mesh(
+    new THREE.BoxGeometry(0.08, alto + 0.08, ancho + 0.1),
+    new THREE.MeshStandardMaterial({ color: 0x5a3a1e }));
+  marco.position.set(dentro * 0.04, (alto + 0.08) / 2, 0);
+
+  const hoja = new THREE.Mesh(
+    new THREE.BoxGeometry(0.06, alto, ancho),
+    material(0xa8662f, FOTOS.puertaAula));
+  hoja.position.set(dentro * 0.07, alto / 2, 0);
+
+  const manija = new THREE.Mesh(
+    new THREE.BoxGeometry(0.04, 0.4, 0.035),
+    new THREE.MeshStandardMaterial({ color: 0x8b9096, metalness: 0.6, roughness: 0.4 }));
+  manija.position.set(dentro * 0.12, 1.0, ancho * 0.38);
+
+  g.add(marco, hoja, manija);
+  pasillo.add(g);
+  return g;
+}
 
 const puertaExtra = {
   id: 'puerta_extra',
   nombre: 'Aparece una puerta adicional',
   activar({ pasillo, dims }) {
-    const sitio = elegir(SITIOS_PUERTA);
-    const alto = 2.1, ancho = 1, dentro = -sitio.lado;
-    const g = new THREE.Group();
-    g.position.set(sitio.lado * dims.ANCHO / 2, 0, sitio.z);
-
-    const marco = new THREE.Mesh(
-      new THREE.BoxGeometry(0.08, alto + 0.08, ancho + 0.1),
-      new THREE.MeshStandardMaterial({ color: 0x5a3a1e }));
-    marco.position.set(dentro * 0.04, (alto + 0.08) / 2, 0);
-
-    const hoja = new THREE.Mesh(
-      new THREE.BoxGeometry(0.06, alto, ancho),
-      material(0xa8662f, FOTOS.puertaAula));
-    hoja.position.set(dentro * 0.07, alto / 2, 0);
-
-    const manija = new THREE.Mesh(
-      new THREE.BoxGeometry(0.04, 0.4, 0.035),
-      new THREE.MeshStandardMaterial({ color: 0x8b9096, metalness: 0.6, roughness: 0.4 }));
-    manija.position.set(dentro * 0.12, 1.0, ancho * 0.38);
-
-    g.add(marco, hoja, manija);
-    pasillo.add(g);
+    const g = construirPuertaExtra(pasillo, dims, elegir(SITIOS_PUERTA));
     return { desactivar() { liberar(g); } };
   },
 };
 
+const pasilloLlenoDePuertas = {
+  id: 'pasillo_lleno_de_puertas',
+  nombre: 'El pasillo está lleno de puertas',
+  activar({ pasillo, dims }) {
+    const puertas = SITIOS_PUERTA.map(sitio => construirPuertaExtra(pasillo, dims, sitio));
+    return { desactivar() { puertas.forEach(p => liberar(p)); } };
+  },
+};
 // ---------------------------------------------------------------------
 // 3. Los carteles de un aula se intercambian de lugar (el del aula y el de aforo)
 // ---------------------------------------------------------------------
@@ -147,10 +163,265 @@ const sombraHumana = {
   },
 };
 
+// ---------------------------------------------------------------------
+// 5. Una puerta que siempre está cerrada aparece entreabierta
+// ---------------------------------------------------------------------
+const puertaEntreabierta = {
+  id: 'puerta_entreabierta',
+  nombre: 'Una puerta aparece entreabierta',
+  activar({ buscar }) {
+    const puerta = elegir(buscar('puerta'));
+    if (!puerta) return null;
+    const dentro = -Math.sign(puerta.position.x);            // hacia el centro del pasillo
+    const [, hoja, ...resto] = puerta.children;              // la hoja, la manija y la ventana giran juntas
+    const ancho = hoja.geometry.parameters.depth;
+    const alto = hoja.geometry.parameters.height;
+    const partes = [hoja, ...resto];
+    const guardado = partes.map(o => [o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]);
+
+    // Hueco oscuro que se ve detrás de la hoja (queda tapado mientras la puerta está cerrada)
+    const hueco = new THREE.Mesh(
+      new THREE.PlaneGeometry(ancho, alto),
+      new THREE.MeshBasicMaterial({ color: 0x050505 }));
+    hueco.position.set(dentro * 0.082, alto / 2, 0);
+    hueco.rotation.y = dentro * Math.PI / 2;
+    puerta.add(hueco);
+
+    // La hoja gira sobre una bisagra en uno de sus bordes
+    const bisagra = new THREE.Group();
+    bisagra.position.set(hoja.position.x, 0, -ancho / 2);
+    puerta.add(bisagra);
+    puerta.updateWorldMatrix(true, true);
+    partes.forEach(o => bisagra.attach(o));
+    bisagra.rotation.y = dentro * entre(0.35, 0.6);
+
+    return {
+      desactivar() {
+        guardado.forEach(([o, p, q, s]) => {
+          puerta.add(o);
+          o.position.copy(p); o.quaternion.copy(q); o.scale.copy(s);
+        });
+        liberar(hueco);
+        bisagra.removeFromParent();
+      },
+    };
+  },
+};
+
+// ---------------------------------------------------------------------
+// 6. Una puerta desaparece cuando el jugador se acerca
+// ---------------------------------------------------------------------
+const puertaDesaparece = {
+  id: 'puerta_desaparece',
+  nombre: 'Una puerta desaparece al acercarte',
+  activar({ buscar, spawn }) {
+    // Solo puertas lejanas: el jugador debe alcanzar a verlas antes de que se esfumen
+    const puerta = elegir(buscar('puerta').filter(p => Math.abs(p.position.z - spawn.z) > 8));
+    if (!puerta) return null;
+    let oculta = false;
+    return {
+      actualizar(dt, t, { camera }) {
+        if (oculta) return;
+        const d = Math.hypot(camera.position.x - puerta.position.x,
+                             camera.position.z - puerta.position.z);
+        if (d < 4.5) { puerta.visible = false; oculta = true; }
+      },
+      desactivar() { puerta.visible = true; },
+    };
+  },
+};
+
+// ---------------------------------------------------------------------
+// 7. La señal de salida apunta hacia el lado contrario
+//    (necesita la etiqueta 'senal_salida' en extremos.js, ver paso 1)
+// ---------------------------------------------------------------------
+function texturaSalida(texto) {          // mismo estilo que el cartel luminoso de extremos.js
+  const w = 256, h = 96, color = '#2f9e5b';
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.fillStyle = '#e9f1e4'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = color; g.lineWidth = 6; g.strokeRect(5, 5, w - 10, h - 10);
+  g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle';
+  let px = Math.floor(h / 2);
+  do { g.font = `bold ${px}px Arial`; px -= 2; } while (px > 8 && g.measureText(texto).width > w - 24);
+  g.fillText(texto, w / 2, h / 2);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const senalSalidaInvertida = {
+  id: 'senal_salida_invertida',
+  nombre: 'La señal de salida apunta al lado contrario',
+  activar({ buscar }) {
+    // La señal del fondo: la que el jugador ve venir de frente
+    const senal = buscar('senal_salida').find(s => s.getWorldPosition(new THREE.Vector3()).z < 0);
+    if (!senal) return null;
+    const mat = senal.material[4];                         // cara luminosa (las dos caras comparten material)
+    const original = mat.map;
+    mat.map = texturaSalida('< SALIDA');
+    mat.needsUpdate = true;
+    return {
+      desactivar() { mat.map.dispose(); mat.map = original; mat.needsUpdate = true; },
+    };
+  },
+};
+
+// ---------------------------------------------------------------------
+// 8. Un cartel (o el par de carteles de un aula) aparece reflejado
+// ---------------------------------------------------------------------
+const cartelReflejado = {
+  id: 'cartel_reflejado',
+  nombre: 'Un cartel aparece reflejado',
+  activar({ buscar }) {
+    const carteles = buscar('cartel');
+    const base = elegir(carteles);
+    if (!base) return null;
+    // Los carteles de un mismo aula comparten pared y z: se reflejan juntos
+    const grupo = carteles.filter(c =>
+      Math.sign(c.position.x) === Math.sign(base.position.x) &&
+      Math.abs(c.position.z - base.position.z) < 0.01);
+    const voltear = () => grupo.forEach(c => { c.scale.x *= -1; });
+    voltear();
+    return { desactivar: voltear };
+  },
+};
+
+// ---------------------------------------------------------------------
+// 9. Una sección de la pared "respira"
+// ---------------------------------------------------------------------
+const SITIOS_PARED = [             // tramos de pared libres de puertas, carteles y bancas
+  { lado: -1, z: 1 },
+  { lado: -1, z: 6 },
+  { lado:  1, z: -1 },
+  { lado:  1, z: -9 },
+  { lado:  1, z: 11.5 },
+];
+
+const paredRespira = {
+  id: 'pared_respira',
+  nombre: 'Una sección de la pared respira',
+  activar({ pasillo, dims }) {
+    const sitio = elegir(SITIOS_PARED);
+    // Tramo de pared que hay justo ahí (alto 2.7 m): de él se copia el material
+    const tramo = pasillo.children.find(o =>
+      o.isMesh && o.geometry.type === 'PlaneGeometry' && o.geometry.parameters.height === 2.7 &&
+      Math.sign(o.position.x) === sitio.lado &&
+      Math.abs(o.position.z - sitio.z) <= o.geometry.parameters.width / 2);
+    if (!tramo) return null;
+
+    // Parche de pared con muchos vértices, pegado a la pared (4 mm delante para no parpadear)
+    const AN = 2.4, AL = 2.2, ALTURA = 0.24;
+    const geo = new THREE.PlaneGeometry(AN, AL, 30, 22);
+    const n = geo.attributes.position.count;
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+    const mat = tramo.material.clone();
+    mat.vertexColors = true;
+    mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -1;
+    const parche = new THREE.Mesh(geo, mat);
+    parche.position.set(sitio.lado * (dims.ANCHO / 2 - 0.004), 1.55, sitio.z);
+    parche.rotation.y = -sitio.lado * Math.PI / 2;
+    pasillo.add(parche);
+
+    const pos = geo.attributes.position, col = geo.attributes.color;
+    let t0 = null;
+    return {
+      actualizar(dt, t) {
+        if (t0 === null) t0 = t;
+        const rampa = Math.min(1, (t - t0) / 1.5);                  // arranca de a poco, sin "saltar"
+        const f = (0.5 + 0.5 * Math.sin(t * 1.6)) * rampa;          // 0 = exhala, 1 = inhala
+        for (let i = 0; i < n; i++) {
+          const u = pos.getX(i) / (AN / 2), v = pos.getY(i) / (AL / 2);
+          // abultamiento suave que vale 0 en los bordes: se funde con la pared
+          const bulto = (0.5 + 0.5 * Math.cos(Math.PI * u)) * (0.5 + 0.5 * Math.cos(Math.PI * v));
+          pos.setZ(i, ALTURA * f * bulto);
+          const k = f * bulto;                                      // al inflarse se enrojece un poco
+          col.setXYZ(i, 1 - 0.12 * k, 1 - 0.35 * k, 1 - 0.35 * k);
+        }
+        pos.needsUpdate = true;
+        col.needsUpdate = true;
+        geo.computeVertexNormals();                                 // para que la luz marque el relieve
+      },
+      desactivar() { parche.removeFromParent(); geo.dispose(); mat.dispose(); },
+    };
+  },
+};
+
+// ---------------------------------------------------------------------
+// 10. Un cartel se mueve sin que haya viento
+// ---------------------------------------------------------------------
+const cartelSinViento = {
+  id: 'cartel_sin_viento',
+  nombre: 'Un cartel se mueve sin viento',
+  activar({ buscar }) {
+    const cartel = elegir(buscar('cartel').filter(c => c.geometry.parameters.height > 0.4));
+    if (!cartel) return null;
+    const padre = cartel.parent;
+    const dentro = -Math.sign(cartel.position.x);                    // hacia el centro del pasillo
+    const alto = cartel.geometry.parameters.height;
+    const guardado = [cartel.position.clone(), cartel.quaternion.clone(), cartel.scale.clone()];
+
+    // Cuelga de su borde de arriba, como un papel pegado solo por ahí
+    const pivote = new THREE.Group();
+    pivote.position.set(cartel.position.x, cartel.position.y + alto / 2, cartel.position.z);
+    padre.add(pivote);
+    pivote.attach(cartel);
+
+    const fase = Math.random() * 6;
+    return {
+      actualizar(dt, t) {
+        const s = t + fase;
+        pivote.rotation.x = 0.10 * Math.sin(s * 1.9) + 0.04 * Math.sin(s * 4.3);   // vaivén
+        pivote.rotation.z = dentro * (0.14 + 0.12 * Math.sin(s * 1.3));            // abajo se despega de la pared
+      },
+      desactivar() {
+        padre.add(cartel);
+        cartel.position.copy(guardado[0]);
+        cartel.quaternion.copy(guardado[1]);
+        cartel.scale.copy(guardado[2]);
+        pivote.removeFromParent();
+      },
+    };
+  },
+};
+
+// ---------------------------------------------------------------------
+// 11. Una sombra se mueve hacia la luz en vez de alejarse de ella
+//     (necesita jss/sombras.js, ver pasos 1 y 2)
+// ---------------------------------------------------------------------
+const sombraContrariaALaLuz = {
+  id: 'sombra_contraria_luz',
+  nombre: 'Una sombra se mueve hacia la luz',
+  activar({ buscar }) {
+    const objetos = [...buscar('banco'), ...buscar('tacho')].filter(o => o.visible && o.userData.sombra);
+    const objeto = elegir(objetos);
+    if (!objeto) return null;
+    const { mesh, dir, reposo } = objeto.userData.sombra;
+    return {
+      actualizar(dt, t) {
+        const d = 0.55 + 0.3 * Math.sin(t * 1.4);                    // va y viene, siempre del lado de la luz
+        mesh.position.set(-dir[0] * d, reposo.y, -dir[1] * d);
+      },
+      desactivar() { mesh.position.copy(reposo); },
+    };
+  },
+};
+
 // Lista que lee el gameManager. Para sumar una anomalía nueva, agrégala aquí.
 export const ANOMALIAS = [
+  // fáciles
   bancaDesaparece,
   puertaExtra,
+  pasilloLlenoDePuertas,
   cartelesIntercambiados,
   sombraHumana,
+  puertaEntreabierta,
+  puertaDesaparece,
+  senalSalidaInvertida,
+  cartelReflejado,
+  // intermedias
+  paredRespira,
+  cartelSinViento,
+  sombraContrariaALaLuz,
 ];

@@ -159,9 +159,10 @@ export function crearExtremo(pasillo, { ANCHO, ALTO, LARGO }, { extremo = 'fondo
   // Cartel luminoso colgante "SALIDA >" (sobre el pilar entre terraza y puerta)
   const xCol = (xR + xD0) / 2;
   add(new THREE.CylinderGeometry(0.01, 0.01, 0.35, 8), matMetal, [xCol, ALTO - 0.175, ZF + 0.35]);
-  add(new THREE.BoxGeometry(0.6, 0.22, 0.08),
+  const colgante = add(new THREE.BoxGeometry(0.6, 0.22, 0.08),
       [matGrisCaja, matGrisCaja, matGrisCaja, matGrisCaja, matSalidaLuz, matSalidaLuz],
       [xCol, ALTO - 0.46, ZF + 0.35]);
+  colgante.userData.tipo = 'senal_salida';
 
   // ---------- Pared lateral de la terraza: máquinas o ascensor ----------
   if (lateral === 'maquinas') {
