@@ -102,9 +102,15 @@ export function crearPasillo(scene) {
   //add(new THREE.PlaneGeometry(ANCHO, ALTO), matBlanca, [0, ALTO / 2,  LARGO / 2], [0, Math.PI, 0]);
 
   // Luces redondas de techo y detectores de humo
-  for (let z = -LARGO / 2 + 3; z < LARGO / 2; z += 4) {
-    const lampara = add(new THREE.CircleGeometry(0.22, 24), matLampara,
-                        [0, ALTO - 0.01, z], [Math.PI / 2, 0, 0]);
+  const SEP_FOCOS = 4;                                        // separación entre focos (m)
+  const nFocos = Math.floor(LARGO / SEP_FOCOS);               // 10 focos
+  const margen = (LARGO - (nFocos - 1) * SEP_FOCOS) / 2;      // sobra repartida a ambos lados
+  for (let i = 0; i < nFocos; i++) {
+    const z = -LARGO / 2 + margen + i * SEP_FOCOS;
+    // disco visible del foco
+    add(new THREE.CircleGeometry(0.22, 24), matLampara,
+        [0, ALTO - 0.01, z], [Math.PI / 2, 0, 0]);
+    // la luz sale justo debajo del disco: mismo x y mismo z
     const luz = new THREE.PointLight(0xfff2dd, 8, 12);
     luz.position.set(0, ALTO - 0.3, z);
     pasillo.add(luz);
