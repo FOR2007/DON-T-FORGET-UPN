@@ -5,11 +5,12 @@ import { ui } from './ui.js';
 //  AJUSTES DEL JUEGO (cámbialos aquí)
 // ---------------------------------------------------------------------
 export const CONFIG = {
-  META: 8,                    // aciertos seguidos para ganar
-  PROB_ANOMALIA: 0.6,         // probabilidad de que una ronda tenga anomalía
-  MAX_NORMALES_SEGUIDAS: 2,   // tras tantas rondas normales seguidas, la siguiente trae anomalía
-  NO_REPETIR: 3,              // una anomalía no vuelve a salir hasta pasadas N anomalías
-  DIST_ARMADO: 5,             // metros que hay que alejarse del inicio antes de poder "regresar"
+  META: 8,
+  PROB_ANOMALIA: 0.6,
+  MAX_NORMALES_SEGUIDAS: 2,
+  NO_REPETIR: 3,
+  DIST_ARMADO: 5,
+  RONDA_INTRO: true,             // metros que hay que alejarse del inicio antes de poder "regresar"
 };
 
 // ---------------------------------------------------------------------
@@ -31,6 +32,7 @@ export class GameManager {
     this.historial = [];
     this.normalesSeguidas = 0;
     this.armado = false;
+    this.rondaIntro = false;
     this.pausaPendiente = false;
     this.debug = new URLSearchParams(location.search).has('debug');
     this.forzada = null;                            // solo debug: null = azar | 'normal' | id
@@ -50,6 +52,7 @@ export class GameManager {
     this.contador = 0;
     this.historial = [];
     this.normalesSeguidas = 0;
+    this.rondaIntro = this.cfg.RONDA_INTRO;      // <-- NUEVA
     ui.contador(0, this.cfg.META);
     this._ponerEnSpawn();
     this._nuevaRonda();
@@ -102,6 +105,7 @@ export class GameManager {
   _elegirAnomalia() {
     if (this.forzada === 'normal') return null;
     if (this.forzada) return ANOMALIAS.find(a => a.id === this.forzada) || null;
+    if (this.rondaIntro) return null; 
     if (!ANOMALIAS.length) return null;
 
     let hay = Math.random() < this.cfg.PROB_ANOMALIA;
@@ -131,23 +135,27 @@ export class GameManager {
     }
     this.ronda = { def: instancia ? def : null, instancia };   // si falló, la ronda queda normal
     if (instancia) { this.historial.push(def.id); this.normalesSeguidas = 0; }
-    else this.normalesSeguidas++;
+    else if (!this.rondaIntro) this.normalesSeguidas++; 
     this.armado = false;
     if (this.debug) {
       ui.debug(`[debug] N cambia | forzada: ${this.forzada ?? 'azar'} | ronda: ${this.ronda.def ? this.ronda.def.nombre : 'normal (sin anomalía)'}`);
     }
   }
 
-  async _resolver(respuesta) {
+    async _resolver(respuesta) {
     this.estado = 'transicion';                     // bloquea el movimiento y evita doble disparo
+    const fueIntro = this.rondaIntro;               // ¿era la ronda de memorización?
+    this.rondaIntro = false;                        // desde ahora ya hay anomalías
     const hay = !!this.ronda.def;
     const acierto = (respuesta === 'hay_anomalia') === hay;
 
     await ui.fade(true);
-    this.contador = acierto ? this.contador + 1 : 0;
-    ui.contador(this.contador, this.cfg.META);
+    if (!fueIntro) {                                // la ronda de práctica no suma ni resta
+      this.contador = acierto ? this.contador + 1 : 0;
+      ui.contador(this.contador, this.cfg.META);
+    }
 
-    if (acierto && this.contador >= this.cfg.META) {
+    if (!fueIntro && acierto && this.contador >= this.cfg.META) {
       this._victoria();
       await ui.fade(false);
       return;
@@ -156,7 +164,8 @@ export class GameManager {
     this._ponerEnSpawn();
     this._nuevaRonda();
     await ui.fade(false);
-    ui.mensaje(
+    if (fueIntro) ui.mensaje('Ahora pueden aparecer anomalías. Fíjate bien.', 'ok');
+    else ui.mensaje(
       acierto ? (hay ? 'Anomalía encontrada' : 'Todo estaba en orden') : 'Te equivocaste: vuelves a 0',
       acierto ? 'ok' : 'error');
 
