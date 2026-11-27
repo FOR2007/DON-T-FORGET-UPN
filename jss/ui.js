@@ -27,6 +27,48 @@ export const ui = {
     $('fade').classList.toggle('on', oscuro);
     return esperar(380);
   },
+    // Escena de introducción: textos sobre fondo negro, uno a la vez.
+  // textos = [{ texto, estilo? }]. Avanza con clic / Espacio / Enter. Resuelve al pasar el último texto.
+  intro(textos) {
+    return new Promise(resolve => {
+      const pant = $('pantalla-intro'), txt = $('intro-texto');
+      let i = -1, ocupado = true;
+
+      const mostrar = async () => {
+        ocupado = true;
+        txt.classList.remove('visible');
+        if (i >= 0) await esperar(650);               // deja que se apague el texto anterior
+        i++;
+        txt.textContent = textos[i].texto;
+        txt.className = textos[i].estilo || '';
+        void txt.offsetWidth;                          // reinicia la transición
+        txt.classList.add('visible');
+        await esperar(900);                            // evita saltarse el texto sin leerlo
+        ocupado = false;
+      };
+
+      const teclas = e => {
+        if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); avanzar(); }
+      };
+      const terminar = () => {
+        pant.removeEventListener('click', avanzar);
+        removeEventListener('keydown', teclas);
+        pant.classList.add('saliendo');                // se desvanece mientras entra el pasillo
+        setTimeout(() => pant.classList.add('oculto'), 800);
+        resolve();
+      };
+      function avanzar() {
+        if (ocupado) return;
+        if (i >= textos.length - 1) terminar();
+        else mostrar();
+      }
+
+      pant.classList.remove('oculto', 'saliendo');
+      pant.addEventListener('click', avanzar);
+      addEventListener('keydown', teclas);
+      mostrar();
+    });
+  },
   fin(titulo, texto) {
     $('fin-titulo').textContent = titulo;
     $('fin-texto').textContent = texto;

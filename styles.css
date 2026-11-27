@@ -78,6 +78,29 @@ button {
 button:hover { background: #f0b83c; }
 button:focus-visible { outline: 3px solid var(--papel); outline-offset: 3px; }
 
+
+/* ---------- Escena de introducción ---------- */
+#pantalla-intro {
+  position: fixed; inset: 0; z-index: 45;
+  display: flex; align-items: center; justify-content: center;
+  padding: 32px; text-align: center;
+  background: #000; cursor: pointer;
+  transition: opacity .8s;
+}
+#pantalla-intro.saliendo { opacity: 0; pointer-events: none; }
+#intro-texto {
+  max-width: 38rem; margin: 0;
+  font-size: clamp(1.2rem, 3vw, 1.7rem); line-height: 1.6;
+  opacity: 0; transition: opacity .6s;
+}
+#intro-texto.visible { opacity: 1; }
+#intro-texto.mensaje { color: var(--amarillo); font-style: italic; }   /* texto del celular */
+#intro-hint {
+  position: absolute; bottom: 28px; left: 0; right: 0; margin: 0;
+  font-size: .9rem; opacity: 0; transition: opacity .6s;
+}
+#intro-texto.visible ~ #intro-hint { opacity: .5; }
+
 @media (prefers-reduced-motion: reduce) {
-  #fade, #mensaje { transition: none; }
+  #fade, #mensaje, #pantalla-intro, #intro-texto, #intro-hint { transition: none; }
 }
