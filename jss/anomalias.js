@@ -408,6 +408,128 @@ const sombraContrariaALaLuz = {
   },
 };
 
+// ---------------------------------------------------------------------
+// 12. La persona que transita es más pequeña de lo normal
+// ---------------------------------------------------------------------
+const personaPequena = {
+  id: 'persona_pequena',
+  nombre: 'La persona que transita es más pequeña',
+  activar({ gente }) {
+    const p = gente && gente.principal;
+    if (!p) return null;
+    p.raiz.scale.setScalar(0.72);                         // de 1.62 m a ~1.17 m
+    return { desactivar() { p.raiz.scale.setScalar(1); } };
+  },
+};
+
+// ---------------------------------------------------------------------
+// 13. La persona que transita no tiene rostro
+// ---------------------------------------------------------------------
+const personaSinRostro = {
+  id: 'persona_sin_rostro',
+  nombre: 'La persona que transita no tiene rostro',
+  activar({ gente }) {
+    const p = gente && gente.principal;
+    if (!p || !p.cara) return null;
+    const original = p.cara.material;
+    const lisa = original.clone();                        // misma cabeza, pero sin ojos, boca ni cejas
+    lisa.map = null;
+    lisa.color.set(0xfbdcc3);                             // color de piel
+    lisa.needsUpdate = true;
+    p.cara.material = lisa;
+    return { desactivar() { p.cara.material = original; lisa.dispose(); } };
+  },
+};
+
+// ---------------------------------------------------------------------
+// 14. Una persona aparece repetida varias veces
+// ---------------------------------------------------------------------
+const personaRepetida = {
+  id: 'persona_repetida',
+  nombre: 'Una persona aparece repetida varias veces',
+  activar({ gente, pasillo }) {
+    const p = gente && gente.principal;
+    if (!p) return null;
+    // Copias idénticas, en la misma pose, repartidas a lo largo del mismo carril
+    const copias = [-6, -3, 3, 6].map(desfase => {
+      const c = gente.crearEstudiante();
+      c.mixer.setTime(p.mixer.time);
+      pasillo.add(c.raiz);
+      return { ...c, desfase };
+    });
+    const colocar = () => {
+      for (const c of copias) {
+        const z = p.raiz.position.z + c.desfase;
+        c.raiz.position.set(p.raiz.position.x, 0, z);
+        c.raiz.visible = z > -19 && z < 19;               // no se asoman fuera del pasillo
+      }
+    };
+    colocar();                                            // ya bien puestas desde el primer cuadro
+    return {
+      actualizar(dt) { colocar(); for (const c of copias) c.mixer.update(dt); },
+      desactivar() { for (const c of copias) { c.mixer.stopAllAction(); c.raiz.removeFromParent(); } },
+    };
+  },
+};
+
+// ---------------------------------------------------------------------
+// 15. Aparece una figura misteriosa al fondo del pasillo
+// ---------------------------------------------------------------------
+const figuraAlFondo = {
+  id: 'figura_al_fondo',
+  nombre: 'Una figura misteriosa al fondo del pasillo',
+  activar({ gente, pasillo }) {
+    const figura = gente && gente.crearManiqui();
+    if (!figura) return null;
+    figura.position.set(-0.8, 0, -17.6);                  // junto a la salida, contra la luz del fondo
+    pasillo.add(figura);
+    return { desactivar() { figura.removeFromParent(); } };
+  },
+};
+
+// ---------------------------------------------------------------------
+// 16. El tacho de basura tiene ojos adentro
+// ---------------------------------------------------------------------
+const tachoConOjos = {
+  id: 'tacho_con_ojos',
+  nombre: 'El tacho de basura tiene ojos adentro',
+  activar({ buscar, gente }) {
+    const tacho = buscar('tacho')[0];
+    const ojos = gente && gente.crearOjos();
+    if (!tacho || !ojos) return null;
+
+    // El tacho tiene varios cilindros: el cuerpo es el más alto y la tapa el más delgado
+    const cilindros = tacho.children
+      .filter(c => c.geometry && c.geometry.type === 'CylinderGeometry')
+      .sort((a, b) => b.geometry.parameters.height - a.geometry.parameters.height);
+    if (cilindros.length < 2) return null;
+    const cuerpo = cilindros[0], tapa = cilindros[cilindros.length - 1];
+    const r = cuerpo.geometry.parameters.radiusTop;
+    const techo = cuerpo.position.y + cuerpo.geometry.parameters.height / 2;
+    const dentro = -Math.sign(tacho.position.x);          // lado del pasillo
+    const HUECO = 0.14;
+
+    // La tapa se levanta y el hueco se rellena de negro; los ojos asoman de esa oscuridad
+    const alturaTapa = tapa.position.y;
+    tapa.position.y = alturaTapa + HUECO;
+    const banda = new THREE.Mesh(
+      new THREE.CylinderGeometry(r, r, HUECO, 28),
+      new THREE.MeshBasicMaterial({ color: 0x020202 }));
+    banda.position.y = techo + HUECO / 2;
+    ojos.position.set(dentro * (r - 0.01), techo + HUECO / 2, 0);
+    ojos.rotation.y = -dentro * Math.PI / 2;              // el iris de este modelo mira hacia -z
+    tacho.add(banda, ojos);
+
+    return {
+      desactivar() {
+        tapa.position.y = alturaTapa;
+        banda.removeFromParent(); banda.geometry.dispose(); banda.material.dispose();
+        ojos.removeFromParent();
+      },
+    };
+  },
+};
+
 // Lista que lee el gameManager. Para sumar una anomalía nueva, agrégala aquí.
 export const ANOMALIAS = [
   // fáciles
@@ -424,4 +546,10 @@ export const ANOMALIAS = [
   paredRespira,
   cartelSinViento,
   sombraContrariaALaLuz,
+  // con modelos
+  personaPequena,
+  personaSinRostro,
+  personaRepetida,
+  figuraAlFondo,
+  tachoConOjos,
 ];

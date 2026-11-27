@@ -3,10 +3,13 @@ import { crearEscena } from './jss/scene.js';
 import { crearRenderer } from './jss/renderer.js';
 import { Jugador } from './jss/player.js';
 import { GameManager } from './jss/gameManager.js';
+import { Gente } from './jss/gente.js';
 
 const ctx = crearEscena();
 const renderer = crearRenderer(ctx.camera, document.getElementById('juego'));
 const jugador = new Jugador(ctx.camera, document.body, ctx.pasillo);
+ctx.gente = new Gente(ctx.pasillo);
+ctx.gente.cargar(); 
 const juego = new GameManager({ ctx, jugador });
 
 // Enganche para la pantalla de inicio: su botón solo tiene que llamar a juego.iniciar()
@@ -25,7 +28,7 @@ const reloj = new THREE.Clock();
 function animar() {
   requestAnimationFrame(animar);
   const dt = Math.min(reloj.getDelta(), 0.05);
-  if (juego.estado === 'jugando') jugador.update(dt);
+  if (juego.estado === 'jugando') { jugador.update(dt); ctx.gente.actualizar(dt); }
   juego.actualizar(dt, performance.now() / 1000);
   ctx.luces.actualizar(performance.now() / 1000);
   renderer.render(ctx.scene, ctx.camera);

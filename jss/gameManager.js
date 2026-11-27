@@ -127,6 +127,7 @@ export class GameManager {
   // Prepara el pasillo para la siguiente vuelta (siempre con la pantalla en negro)
   _nuevaRonda() {
     this._limpiarRonda();
+    if (this.ctx.gente) this.ctx.gente.reiniciar();
     const def = this._elegirAnomalia();
     let instancia = null;
     if (def) {
