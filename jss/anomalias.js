@@ -96,7 +96,8 @@ const pasilloLlenoDePuertas = {
   id: 'pasillo_lleno_de_puertas',
   nombre: 'El pasillo está lleno de puertas',
   activar({ pasillo, dims }) {
-    const puertas = SITIOS_PUERTA.map(sitio => construirPuertaExtra(pasillo, dims, sitio));
+    const sitios = [...SITIOS_PUERTA].sort(() => Math.random() - 0.5).slice(0, 3);   // 3 de los 6 huecos
+    const puertas = sitios.map(sitio => construirPuertaExtra(pasillo, dims, sitio));
     return { desactivar() { puertas.forEach(p => liberar(p)); } };
   },
 };
@@ -193,7 +194,7 @@ const puertaEntreabierta = {
     puerta.add(bisagra);
     puerta.updateWorldMatrix(true, true);
     partes.forEach(o => bisagra.attach(o));
-    bisagra.rotation.y = dentro * entre(0.35, 0.6);
+    bisagra.rotation.y = dentro * entre(0.12, 0.22);
 
     return {
       desactivar() {
@@ -312,7 +313,7 @@ const paredRespira = {
     if (!tramo) return null;
 
     // Parche de pared con muchos vértices, pegado a la pared (4 mm delante para no parpadear)
-    const AN = 2.4, AL = 2.2, ALTURA = 0.24;
+    const AN = 2.4, AL = 2.2, ALTURA = 0.10;
     const geo = new THREE.PlaneGeometry(AN, AL, 30, 22);
     const n = geo.attributes.position.count;
     geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
@@ -337,7 +338,7 @@ const paredRespira = {
           const bulto = (0.5 + 0.5 * Math.cos(Math.PI * u)) * (0.5 + 0.5 * Math.cos(Math.PI * v));
           pos.setZ(i, ALTURA * f * bulto);
           const k = f * bulto;                                      // al inflarse se enrojece un poco
-          col.setXYZ(i, 1 - 0.12 * k, 1 - 0.35 * k, 1 - 0.35 * k);
+          col.setXYZ(i, 1 - 0.04 * k, 1 - 0.14 * k, 1 - 0.14 * k);
         }
         pos.needsUpdate = true;
         col.needsUpdate = true;
@@ -417,7 +418,7 @@ const personaPequena = {
   activar({ gente }) {
     const p = gente && gente.principal;
     if (!p) return null;
-    p.raiz.scale.setScalar(0.72);                         // de 1.62 m a ~1.17 m
+    p.raiz.scale.setScalar(0.85);                        // de 1.62 m a ~1.17 m
     return { desactivar() { p.raiz.scale.setScalar(1); } };
   },
 };
@@ -451,7 +452,7 @@ const personaRepetida = {
     const p = gente && gente.principal;
     if (!p) return null;
     // Copias idénticas, en la misma pose, repartidas a lo largo del mismo carril
-    const copias = [-6, -3, 3, 6].map(desfase => {
+    const copias = [-4, 4].map(desfase => {
       const c = gente.crearEstudiante();
       c.mixer.setTime(p.mixer.time);
       pasillo.add(c.raiz);
@@ -466,7 +467,7 @@ const personaRepetida = {
     };
     colocar();                                            // ya bien puestas desde el primer cuadro
     return {
-      actualizar(dt) { colocar(); for (const c of copias) c.mixer.update(dt); },
+      actualizar(dt) { colocar(); if (!p.quieta) for (const c of copias) c.mixer.update(dt); },
       desactivar() { for (const c of copias) { c.mixer.stopAllAction(); c.raiz.removeFromParent(); } },
     };
   },
@@ -481,7 +482,7 @@ const figuraAlFondo = {
   activar({ gente, pasillo }) {
     const figura = gente && gente.crearManiqui();
     if (!figura) return null;
-    figura.position.set(-0.8, 0, -17.6);                  // junto a la salida, contra la luz del fondo
+    figura.position.set(-0.5, 0, -22.2);                // junto a la salida, contra la luz del fondo
     pasillo.add(figura);
     return { desactivar() { figura.removeFromParent(); } };
   },
@@ -530,6 +531,141 @@ const tachoConOjos = {
   },
 };
 
+// =====================================================================
+//  ANOMALÍAS CON IMÁGENES ALTERADAS
+//  Las imágenes van en assets/ (cartel_salida_anomalia.png, etc.). Cambian
+//  la textura de un objeto que ya existe; al terminar la ronda se devuelve
+//  la original. Si falta una imagen, la ronda queda normal.
+// =====================================================================
+const IMAGENES_ALTERADAS = {
+  salida:    'assets/cartel_salida_anomalia.png',
+  capacidad: 'assets/cartel_capacidad_anomalia.png',
+  bano:      'assets/cartel_bano_mujeres_anomalia.png',
+  roja:      'assets/maquina_roja_anomalia.png',
+  snacks:    'assets/maquina_snacks_anomalia.png',
+};
+
+const cargadorFotos = new THREE.TextureLoader();
+const fotosAlteradas = {};                      // ruta -> textura
+
+function foto(ruta) {
+  if (!fotosAlteradas[ruta]) {
+    fotosAlteradas[ruta] = cargadorFotos.load(
+      ruta,
+      t => { t.colorSpace = THREE.SRGBColorSpace; },
+      undefined,
+      () => console.warn('[anomalías] No se encontró la imagen:', ruta));
+  }
+  return fotosAlteradas[ruta];
+}
+Object.values(IMAGENES_ALTERADAS).forEach(foto);   // se descargan al abrir el juego, no a mitad de ronda
+
+// Materiales del pasillo cuya textura viene de un archivo (p. ej. 'cartel_salida.jpeg').
+// zMenorQue: solo los que están más al fondo que esa z (el fondo del pasillo es z negativa).
+function materialesDe(pasillo, archivo, { zMenorQue = Infinity } = {}) {
+  const encontrados = new Set();
+  const v = new THREE.Vector3();
+  pasillo.traverse(o => {
+    if (!o.isMesh) return;
+    o.getWorldPosition(v);
+    if (v.z >= zMenorQue) return;
+    for (const m of (Array.isArray(o.material) ? o.material : [o.material])) {
+      const src = m.map && m.map.image && m.map.image.src;
+      if (src && src.endsWith('/' + archivo)) encontrados.add(m);
+    }
+  });
+  return [...encontrados];
+}
+
+// Cambia la textura de esos materiales; devuelve { desactivar } o null si no se pudo
+function cambiarFoto(materiales, ruta) {
+  const nueva = foto(ruta);
+  if (!materiales.length || !nueva.image) return null;      // sin material, o la imagen no está
+  const originales = materiales.map(m => m.map);
+  materiales.forEach(m => { m.map = nueva; });
+  return { desactivar() { materiales.forEach((m, i) => { m.map = originales[i]; }); } };
+}
+
+// ---------------------------------------------------------------------
+// 17. Las máquinas expendedoras muestran productos extraños (las dos a la vez)
+// ---------------------------------------------------------------------
+const maquinasExtranas = {
+  id: 'maquinas_extranas',
+  nombre: 'Las máquinas expendedoras muestran productos extraños',
+  activar({ pasillo }) {
+    const roja = cambiarFoto(materialesDe(pasillo, 'maquina_roja.jpg'), IMAGENES_ALTERADAS.roja);
+    const snacks = cambiarFoto(materialesDe(pasillo, 'maquina_snacks.jpg'), IMAGENES_ALTERADAS.snacks);
+    if (!roja || !snacks) {                                 // o cambian las dos, o ninguna
+      if (roja) roja.desactivar();
+      if (snacks) snacks.desactivar();
+      return null;
+    }
+    return { desactivar() { roja.desactivar(); snacks.desactivar(); } };
+  },
+};
+
+// ---------------------------------------------------------------------
+// 18. El cartel de salida muestra un ojo
+// ---------------------------------------------------------------------
+const cartelSalidaOjo = {
+  id: 'cartel_salida_ojo',
+  nombre: 'El cartel de salida muestra un ojo',
+  activar({ pasillo }) {
+    // Solo el del fondo (z < 0), el que el jugador ve venir de frente
+    return cambiarFoto(materialesDe(pasillo, 'cartel_salida.jpeg', { zMenorQue: 0 }), IMAGENES_ALTERADAS.salida);
+  },
+};
+
+// ---------------------------------------------------------------------
+// 19. El cartel de capacidad del ascensor cambia (67 personas)
+//     Está junto al ascensor, en el extremo del inicio: queda a la espalda del jugador
+// ---------------------------------------------------------------------
+const cartelCapacidadAlterado = {
+  id: 'cartel_capacidad_alterado',
+  nombre: 'El cartel de capacidad del ascensor cambia',
+  activar({ pasillo }) {
+    return cambiarFoto(materialesDe(pasillo, 'cartel_capacidad.jpeg'), IMAGENES_ALTERADAS.capacidad);
+  },
+};
+
+// ---------------------------------------------------------------------
+// 20. El cartel del baño de mujeres dice "MIRA ATRAS TUYO"
+// ---------------------------------------------------------------------
+const cartelBanoMiraAtras = {
+  id: 'cartel_bano_mira_atras',
+  nombre: 'El cartel del baño de mujeres dice "MIRA ATRAS TUYO"',
+  activar({ pasillo }) {
+    return cambiarFoto(materialesDe(pasillo, 'cartel_bano_mujeres.jpeg'), IMAGENES_ALTERADAS.bano);
+  },
+};
+
+const tachoMovido = {
+  id: 'tacho_movido',
+  nombre: 'El tacho de basura está movido de lugar',
+  activar({ buscar }) {
+    const tacho = buscar('tacho')[0];
+    if (!tacho) return null;
+    const dentro = -Math.sign(tacho.position.x);              // hacia el centro del pasillo
+    const dx = dentro * 0.22;                                 // se separa un poco de la pared
+    const dz = (Math.random() < 0.5 ? -1 : 1) * 0.45;         // y se corre a lo largo del pasillo
+    const original = tacho.position.clone();
+    tacho.position.x += dx;
+    tacho.position.z += dz;
+
+    // Si el tacho es sólido, su caja de colisión se mueve con él
+    const caja = tacho.userData.caja;
+    const cajaOriginal = caja && [caja.min.clone(), caja.max.clone()];
+    if (caja) caja.translate(new THREE.Vector3(dx, 0, dz));
+
+    return {
+      desactivar() {
+        tacho.position.copy(original);
+        if (caja) { caja.min.copy(cajaOriginal[0]); caja.max.copy(cajaOriginal[1]); }
+      },
+    };
+  },
+};
+
 // Lista que lee el gameManager. Para sumar una anomalía nueva, agrégala aquí.
 export const ANOMALIAS = [
   // fáciles
@@ -552,4 +688,10 @@ export const ANOMALIAS = [
   personaRepetida,
   figuraAlFondo,
   tachoConOjos,
+  // con imágenes alteradas
+  maquinasExtranas,
+  cartelSalidaOjo,
+  cartelCapacidadAlterado,
+  cartelBanoMiraAtras,
+  tachoMovido,
 ];

@@ -6,8 +6,8 @@ import { ui } from './ui.js';
 // ---------------------------------------------------------------------
 export const CONFIG = {
   META: 8,
-  PROB_ANOMALIA: 0.6,
-  MAX_NORMALES_SEGUIDAS: 2,
+  PROB_ANOMALIA: 0.45,
+  MAX_NORMALES_SEGUIDAS: 3,
   NO_REPETIR: 3,
   DIST_ARMADO: 5,
   RONDA_INTRO: true,             // metros que hay que alejarse del inicio antes de poder "regresar"
