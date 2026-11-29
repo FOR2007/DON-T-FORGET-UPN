@@ -30,6 +30,7 @@ export class Gente {
     this.pasillo = pasillo;
     this.principal = null;      // la estudiante de siempre
     this.listo = false;
+    this.congelada = false; 
   }
 
   // Carga los modelos en segundo plano. Si alguno falta, el juego sigue sin él.
@@ -103,7 +104,14 @@ export class Gente {
     const r = this.principal.raiz;
     r.position.set(CARRIL_X, 0, Z_INICIO);
     r.scale.setScalar(1);
+    r.visible = true;
+    this.congelada = false;
     this.principal.quieta = false;                      // vuelve a caminar
+  }
+
+  ocultarPrincipal() {
+    this.congelada = true;
+    if (this.principal) this.principal.raiz.visible = false;
   }
 
   // Mide, una sola vez, cuánto se separan los pies en cada instante del ciclo de caminata.
@@ -137,7 +145,7 @@ export class Gente {
   // Cada fotograma (solo mientras se juega): anima y avanza
   actualizar(dt) {
     const p = this.principal;
-    if (!p || p.quieta) return;                         // ya llegó: se queda parada, sin animar
+    if (!p || this.congelada) return;                         // ya llegó: se queda parada, sin animar
     p.mixer.update(dt);
     p.raiz.position.z += VELOCIDAD * dt;
     // Al llegar al final sigue el paso un instante, hasta que los pies quedan juntos, y ahí se

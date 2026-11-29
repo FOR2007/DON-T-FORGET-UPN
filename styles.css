@@ -6,6 +6,8 @@
   --error: #f0968c;
 }
 
+#fin-texto { white-space: pre-line; }
+
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 body {

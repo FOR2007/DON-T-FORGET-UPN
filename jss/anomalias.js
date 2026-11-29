@@ -488,48 +488,7 @@ const figuraAlFondo = {
   },
 };
 
-// ---------------------------------------------------------------------
-// 16. El tacho de basura tiene ojos adentro
-// ---------------------------------------------------------------------
-const tachoConOjos = {
-  id: 'tacho_con_ojos',
-  nombre: 'El tacho de basura tiene ojos adentro',
-  activar({ buscar, gente }) {
-    const tacho = buscar('tacho')[0];
-    const ojos = gente && gente.crearOjos();
-    if (!tacho || !ojos) return null;
 
-    // El tacho tiene varios cilindros: el cuerpo es el más alto y la tapa el más delgado
-    const cilindros = tacho.children
-      .filter(c => c.geometry && c.geometry.type === 'CylinderGeometry')
-      .sort((a, b) => b.geometry.parameters.height - a.geometry.parameters.height);
-    if (cilindros.length < 2) return null;
-    const cuerpo = cilindros[0], tapa = cilindros[cilindros.length - 1];
-    const r = cuerpo.geometry.parameters.radiusTop;
-    const techo = cuerpo.position.y + cuerpo.geometry.parameters.height / 2;
-    const dentro = -Math.sign(tacho.position.x);          // lado del pasillo
-    const HUECO = 0.14;
-
-    // La tapa se levanta y el hueco se rellena de negro; los ojos asoman de esa oscuridad
-    const alturaTapa = tapa.position.y;
-    tapa.position.y = alturaTapa + HUECO;
-    const banda = new THREE.Mesh(
-      new THREE.CylinderGeometry(r, r, HUECO, 28),
-      new THREE.MeshBasicMaterial({ color: 0x020202 }));
-    banda.position.y = techo + HUECO / 2;
-    ojos.position.set(dentro * (r - 0.01), techo + HUECO / 2, 0);
-    ojos.rotation.y = -dentro * Math.PI / 2;              // el iris de este modelo mira hacia -z
-    tacho.add(banda, ojos);
-
-    return {
-      desactivar() {
-        tapa.position.y = alturaTapa;
-        banda.removeFromParent(); banda.geometry.dispose(); banda.material.dispose();
-        ojos.removeFromParent();
-      },
-    };
-  },
-};
 
 // =====================================================================
 //  ANOMALÍAS CON IMÁGENES ALTERADAS
@@ -687,7 +646,6 @@ export const ANOMALIAS = [
   personaSinRostro,
   personaRepetida,
   figuraAlFondo,
-  tachoConOjos,
   // con imágenes alteradas
   maquinasExtranas,
   cartelSalidaOjo,

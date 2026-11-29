@@ -41,6 +41,7 @@ document.getElementById('pantalla-pausa').addEventListener('click', () => juego.
 if (juego.debug) {
   addEventListener('keydown', e => {
     if (e.code === 'KeyN' && juego.estado === 'jugando') juego.ciclarDebug();
+    if (e.code === 'KeyF' && juego.estado === 'jugando') juego.saltarAlFinal();
   });
 }
 
