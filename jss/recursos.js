@@ -7,6 +7,7 @@ export const RUTAS = {
   estudiante: './models/estudiante.glb',
   maniqui:    './models/maniqui.glb',
   ojos:       './models/ojos.glb',
+  fantasma: './models/fantasma.glb',
 };
 
 const loader = new GLTFLoader();

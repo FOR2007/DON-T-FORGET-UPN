@@ -220,7 +220,7 @@ export class GameManager {
     catch (e) { console.error('[final] no se pudo poner la pista', e); }
     this.ronda = { def: null, instancia };              // def null: ya no hay anomalía que adivinar
 
-    const figura = gente ? gente.crearManiqui() : null;
+    const figura = gente ? gente.crearFantasma() : null;
     if (figura) {
       figura.rotation.y = Math.PI;                       // mira hacia el jugador (el modelo mira a +z por defecto)
       figura.visible = false;

@@ -79,6 +79,11 @@ export class Gente {
     return m && m.raiz;
   }
 
+  crearFantasma() {
+    const m = instanciar('fantasma', { altura: 1.75 });
+    return m && m.raiz;
+  }
+
   crearOjos() {
     const m = instanciar('ojos', { ancho: 0.22, centrarY: true });
     if (!m) return null;
