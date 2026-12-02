@@ -103,6 +103,11 @@ button:focus-visible { outline: 3px solid var(--papel); outline-offset: 3px; }
 }
 #intro-texto.visible ~ #intro-hint { opacity: .5; }
 
+#intro-texto.final { color: #c8202a; }
+#pantalla-fin { background: #000; }                      /* tarjeta final sobre fondo negro */
+#fin-titulo { color: #c8202a; }
+#pantalla-fin #fin-texto { display: none; }  
+
 @media (prefers-reduced-motion: reduce) {
   #fade, #mensaje, #pantalla-intro, #intro-texto, #intro-hint { transition: none; }
 }

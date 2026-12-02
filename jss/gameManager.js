@@ -23,11 +23,11 @@ const esperar = ms => new Promise(r => setTimeout(r, ms));
 export const FINALES = {
   bueno: {
     titulo: 'Miraste atrás',
-    texto: 'No había ningún atajo para pasar el curso. Solo una figura quieta, esperando a que alguien se atreviera a mirarla.\n\nSales de la universidad sin saber si aprobarás, pero sales.',
+    texto: 'No había ningún atajo para pasar el curso Solo una figura quieta, esperando a que alguien se atreviera a mirarla\n\nAhora nunca saldras de aqui...',
   },
   malo: {
-    titulo: 'No miraste atrás',
-    texto: 'El cartel te lo advirtió. Cruzaste la puerta convencido de que el atajo existía.\n\nTu celular vibra: «Curso aprobado». Detrás de ti, algo sigue esperando a que lo mires.',
+    titulo: 'Vigila tu espalda, siempre',
+    texto: 'El cartel te lo advirtió. Cruzaste la puerta convencido de que el atajo existía\n\nCuando abres los ojos de nuevo, te encuentras en tu cama, por lo menos ahora estas seguro\n\nverdad? ',
   },
 };
 
@@ -286,13 +286,17 @@ export class GameManager {
     });
   }
 
-  _mostrarFinal(tipo) {
+  async _mostrarFinal(tipo) {
     this.estado = 'fin';
     this.pausaPendiente = false;
     ui.hud(false);
-    ui.fin(FINALES[tipo].titulo, FINALES[tipo].texto);
-    ui.pantalla('fin');
     this.jugador.soltar();
+    ui.fin(FINALES[tipo].titulo, FINALES[tipo].texto);
+    ui.pantalla(null);                                  // la tarjeta final sale después de la escena
+    // Escena final: fondo negro y texto rojo, un párrafo por clic (mismo formato que la intro)
+    const parrafos = FINALES[tipo].texto.split('\n\n').map(texto => ({ texto, estilo: 'final' }));
+    await ui.intro(parrafos);
+    ui.pantalla('fin');                                 // tarjeta con el título y los botones
   }
 
   _limpiarFinal() {
