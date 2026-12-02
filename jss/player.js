@@ -11,6 +11,7 @@ export class Jugador {
     this.colisiones = pasillo.userData.colisiones || [];
     this.zonas = pasillo.userData.zonasCaminables || [];
     this.teclas = {};
+    this.caminando = false;
     addEventListener('keydown', e => (this.teclas[e.code] = true));
     addEventListener('keyup', e => (this.teclas[e.code] = false));
     addEventListener('blur', () => (this.teclas = {}));
@@ -40,6 +41,7 @@ export class Jugador {
   _valido(x, z) { return this._caminable(x, z) && !this._choca(x, z); }
 
   update(dt) {
+    this.caminando = false;
     if (!this.controls.isLocked) return;
     const t = this.teclas, c = this.camera.position;
     const adelante = (t.KeyW || t.ArrowUp ? 1 : 0) - (t.KeyS || t.ArrowDown ? 1 : 0);
@@ -59,5 +61,6 @@ export class Jugador {
       else if (this._valido(nx, az)) c.z = az;
       else { c.x = ax; c.z = az; }
     }
+    this.caminando = Math.hypot(c.x - ax, c.z - az) > 1e-4;
   }
 }

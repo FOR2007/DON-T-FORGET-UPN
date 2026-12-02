@@ -41,6 +41,7 @@ export const ui = {
         i++;
         txt.textContent = textos[i].texto;
         txt.className = textos[i].estilo || '';
+        if (textos[i].alMostrar) textos[i].alMostrar();
         void txt.offsetWidth;                          // reinicia la transición
         txt.classList.add('visible');
         await esperar(900);                            // evita saltarse el texto sin leerlo

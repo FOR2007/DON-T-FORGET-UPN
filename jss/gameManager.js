@@ -1,5 +1,6 @@
 import { ANOMALIAS } from './anomalias.js';
 import { ui } from './ui.js';
+import { audio } from './audio.js';
 
 // ---------------------------------------------------------------------
 //  AJUSTES DEL JUEGO (cámbialos aquí)
@@ -77,6 +78,9 @@ export class GameManager {
   // ---- API pública (la pantalla de inicio solo necesita llamar a iniciar()) ----
   iniciar() {
     this._limpiarFinal();
+    audio.bucle('final_malo', false, 0.5);              // por si venimos de un final
+    audio.bucle('final_bueno', false, 0.5);
+    audio.bucle('ambiente', true, 1.5);
     this.contador = 0;
     this.historial = [];
     this.normalesSeguidas = 0;
@@ -118,6 +122,7 @@ export class GameManager {
   _enlazarEventos() {
     const c = this.jugador.controls;
     c.addEventListener('lock', () => {
+      audio.pausar(false);  
       if (['menu', 'pausa', 'fin'].includes(this.estado)) {
         this.estado = 'jugando';
         ui.pantalla(null);
@@ -132,6 +137,7 @@ export class GameManager {
 
   _pausar() {
     this.estado = 'pausa';
+    audio.pausar(true);
     ui.hud(false);
     ui.pantalla('pausa');
   }
@@ -182,7 +188,7 @@ export class GameManager {
     this.estado = 'transicion';                     // bloquea el movimiento y evita doble disparo
     const hay = !!this.ronda.def;
     const acierto = (respuesta === 'hay_anomalia') === hay;
-
+    audio.efecto(acierto ? 'acierto' : 'error');
     await ui.fade(true);
     this.contador = acierto ? this.contador + 1 : 0;
     ui.contador(this.contador, this.cfg.META);
@@ -240,6 +246,10 @@ export class GameManager {
       if (!miraAtras) {
         // Mientras el jugador mira hacia adelante, la figura se queda justo detrás de él
         f.figura.visible = lejosDelInicio;
+        if (lejosDelInicio && !f.silencio) {            // la figura aparece: el zumbido se apaga poco a poco
+          f.silencio = true;
+          audio.bucle('ambiente', false, 2.5);
+        }
         f.figura.position.set(cam.position.x, 0, cam.position.z + FINAL.DISTANCIA);
         f.mirando = 0;
       } else if (f.figura.visible) {
@@ -258,6 +268,8 @@ export class GameManager {
       // Susto: la cámara gira sola hacia atrás y la figura está a un metro
       f.figura.visible = true;
       f.figura.position.set(cam.position.x, 0, cam.position.z + 1.1);
+      audio.bucle('ambiente', false, 0);
+      audio.efecto('susto'); 
       await this._girarHacia(Math.PI, 0.45);
       await esperar(1100);
     } else if (f.figura) {
@@ -292,7 +304,9 @@ export class GameManager {
     ui.hud(false);
     this.jugador.soltar();
     ui.fin(FINALES[tipo].titulo, FINALES[tipo].texto);
-    ui.pantalla(null);                                  // la tarjeta final sale después de la escena
+    ui.pantalla(null);
+    audio.bucle('ambiente', false, 1);
+    audio.bucle(tipo === 'malo' ? 'final_malo' : 'final_bueno', true, 2);                                  // la tarjeta final sale después de la escena
     // Escena final: fondo negro y texto rojo, un párrafo por clic (mismo formato que la intro)
     const parrafos = FINALES[tipo].texto.split('\n\n').map(texto => ({ texto, estilo: 'final' }));
     await ui.intro(parrafos);

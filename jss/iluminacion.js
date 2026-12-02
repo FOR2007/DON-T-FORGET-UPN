@@ -74,10 +74,11 @@ export function crearIluminacion(scene, pasillo) {
 
   // Se llama en cada fotograma con el tiempo en segundos: hace parpadear un foco
   function actualizar(t) {
-    if (!foco || !MODOS[actual].parpadeo) return;
+    if (!foco || !MODOS[actual].parpadeo) return false;
     const rafaga = Math.sin(t * 0.5) > 0.9;          // cada ~12 s empieza una ráfaga de ~2 s...
     const apagado = rafaga && Math.sin(t * 45) > 0;  // ...y en la ráfaga el foco titila rápido
     foco.luz.intensity = foco.base * MODOS[actual].lamparas * (apagado ? 0.05 : 1);
+    return rafaga;
   }
 
   return {
