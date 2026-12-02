@@ -4,21 +4,21 @@
 //  Guarda los archivos en la carpeta assets/audio/ (mp3, ogg o wav).
 //  Si un archivo no existe, ese sonido simplemente no suena (no da error).
 // =====================================================================
-const CARPETA = 'assets/audio/';
+const CARPETA = 'audio/';
 
 export const SONIDOS = {
   // ---------- EN BUCLE (suenan hasta que se les manda parar) ----------
-  ambiente:    { archivo: 'ambiente.mp3',    volumen: 0.35, bucle: true },   // zumbido de focos / pasillo vacío
-  pasos:       { archivo: 'pasos.mp3',       volumen: 0.45, bucle: true },   // pasos en loop (solo suenan al caminar)
+  ambiente:    { archivo: 'ambiente.mp3',    volumen: 0.01, bucle: true },   // zumbido de focos / pasillo vacío
+  pasos:       { archivo: 'pasos.mp3',       volumen: 0.25, bucle: true },   // pasos en loop (solo suenan al caminar)
                                                                               //   velocidad: 1 = normal; súbela si los pasos van lentos
-  parpadeo:    { archivo: 'parpadeo.mp3',    volumen: 0.40, bucle: true },   // chisporroteo del foco que titila (modo noche)
-  final_malo:  { archivo: 'final_malo.mp3',  volumen: 0.50, bucle: true },   // drone oscuro mientras sale el texto del final malo
-  final_bueno: { archivo: 'final_bueno.mp3', volumen: 0.45, bucle: true },   // sonido calmado del final bueno
+  parpadeo:    { archivo: 'parpadeo.mp3',    volumen: 0.05, bucle: true },   // chisporroteo del foco que titila (modo noche)
+  final_bueno:  { archivo: 'final_malo.mp3',  volumen: 0.30, bucle: true },   // drone oscuro mientras sale el texto del final malo
+  final_malo: { archivo: 'final_bueno.mp3', volumen: 0.30, bucle: true },   // sonido calmado del final bueno
 
   // ---------- UNA SOLA VEZ ----------
-  acierto:      { archivo: 'acierto.mp3',      volumen: 0.50 },              // campanita suave: acertaste la ronda
-  error:        { archivo: 'error.mp3',        volumen: 0.60 },              // golpe grave: te equivocaste (vuelves a 0)
-  notificacion: { archivo: 'notificacion.mp3', volumen: 0.70 },              // celular que vibra (escena de introducción)
+  acierto:      { archivo: 'acierto.mp3',      volumen: 0.30 },              // campanita suave: acertaste la ronda
+  error:        { archivo: 'error.mp3',        volumen: 0.30 },              // golpe grave: te equivocaste (vuelves a 0)
+  notificacion: { archivo: 'notificacion.mp3', volumen: 0.40 },              // celular que vibra (escena de introducción)
   susto:        { archivo: 'susto.mp3',        volumen: 1.00 },              // susto del final malo
 };
 

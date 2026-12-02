@@ -252,6 +252,7 @@ export class GameManager {
         }
         f.figura.position.set(cam.position.x, 0, cam.position.z + FINAL.DISTANCIA);
         f.mirando = 0;
+        audio.efecto('susto');
       } else if (f.figura.visible) {
         f.mirando += dt;                                // se da la vuelta y la mira de frente
         if (f.mirando >= FINAL.SEGUNDOS_MIRANDO) { this._cerrarFinal('bueno'); return; }
