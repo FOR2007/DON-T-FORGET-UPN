@@ -1,30 +1,23 @@
-// =====================================================================
-//  SONIDO DEL JUEGO
-//  Para poner tus audios solo cambia el nombre de "archivo" en SONIDOS.
-//  Guarda los archivos en la carpeta assets/audio/ (mp3, ogg o wav).
-//  Si un archivo no existe, ese sonido simplemente no suena (no da error).
-// =====================================================================
+
 const CARPETA = 'audio/';
 
 export const SONIDOS = {
-  // ---------- EN BUCLE (suenan hasta que se les manda parar) ----------
-  ambiente:    { archivo: 'ambiente.mp3',    volumen: 0.01, bucle: true },   // zumbido de focos / pasillo vacío
-  pasos:       { archivo: 'pasos.mp3',       volumen: 0.25, bucle: true },   // pasos en loop (solo suenan al caminar)
-                                                                              //   velocidad: 1 = normal; súbela si los pasos van lentos
-  parpadeo:    { archivo: 'parpadeo.mp3',    volumen: 0.05, bucle: true },   // chisporroteo del foco que titila (modo noche)
-  final_bueno:  { archivo: 'final_malo.mp3',  volumen: 0.30, bucle: true },   // drone oscuro mientras sale el texto del final malo
-  final_malo: { archivo: 'final_bueno.mp3', volumen: 0.30, bucle: true },   // sonido calmado del final bueno
+
+  ambiente:    { archivo: 'ambiente.mp3',    volumen: 0.01, bucle: true },   
+  pasos:       { archivo: 'pasos.mp3',       volumen: 0.25, bucle: true },   
+                                                                              
+  parpadeo:    { archivo: 'parpadeo.mp3',    volumen: 0.05, bucle: true },   
+  final_bueno:  { archivo: 'final_malo.mp3',  volumen: 0.30, bucle: true },   
+  final_malo: { archivo: 'final_bueno.mp3', volumen: 0.30, bucle: true },   
 
   // ---------- UNA SOLA VEZ ----------
-  acierto:      { archivo: 'acierto.mp3',      volumen: 0.30 },              // campanita suave: acertaste la ronda
-  error:        { archivo: 'error.mp3',        volumen: 0.30 },              // golpe grave: te equivocaste (vuelves a 0)
-  notificacion: { archivo: 'notificacion.mp3', volumen: 0.40 },              // celular que vibra (escena de introducción)
-  susto:        { archivo: 'susto.mp3',        volumen: 1.00 },              // susto del final malo
+  acierto:      { archivo: 'acierto.mp3',      volumen: 0.30 },              
+  error:        { archivo: 'error.mp3',        volumen: 0.30 },              
+  notificacion: { archivo: 'notificacion.mp3', volumen: 0.40 },              
+  susto:        { archivo: 'susto.mp3',        volumen: 1.00 },              
 };
 
-// ---------------------------------------------------------------------
-//  A partir de aquí no hace falta tocar nada
-// ---------------------------------------------------------------------
+
 const pistas = {};
 for (const [nombre, d] of Object.entries(SONIDOS)) {
   const a = new Audio(CARPETA + d.archivo);
@@ -36,9 +29,9 @@ for (const [nombre, d] of Object.entries(SONIDOS)) {
   pistas[nombre] = { a, d, quiere: false, reanudar: false, timer: 0 };
 }
 
-let habilitado = false;   // los navegadores no dejan sonar nada hasta el primer clic del jugador
+let habilitado = false;   
 let pausado = false;
-let general = 1;          // volumen general (0 a 1)
+let general = 1;          
 
 const volumenDe = p => Math.min(1, Math.max(0, p.d.volumen * general));
 const reproducir = p => { const r = p.a.play(); if (r && r.catch) r.catch(() => {}); };
@@ -55,10 +48,10 @@ function fundir(p, destino, seg, alTerminar) {
 }
 
 export const audio = {
-  // Llamar una vez tras el primer clic del jugador (botón JUGAR)
+
   activar() { habilitado = true; },
 
-  // Un sonido corto. Si ya estaba sonando, se reinicia.
+
   efecto(nombre, volumen) {
     const p = pistas[nombre];
     if (!p || !habilitado || pausado) return;
@@ -69,8 +62,7 @@ export const audio = {
     reproducir(p);
   },
 
-  // Un sonido continuo: bucle('ambiente', true) lo enciende y bucle('ambiente', false) lo apaga.
-  // seg = duración del fundido (0 = de golpe)
+
   bucle(nombre, encender, seg = 1.5) {
     const p = pistas[nombre];
     if (!p || p.quiere === encender) return;
@@ -85,10 +77,10 @@ export const audio = {
     }
   },
 
-  // Pasos: encender mientras el jugador camina
+
   pasos(caminando) { this.bucle('pasos', caminando, 0.12); },
 
-  // Pausa / reanuda todo lo que esté sonando (menú de pausa)
+
   pausar(si) {
     if (pausado === si) return;
     pausado = si;
@@ -103,7 +95,6 @@ export const audio = {
     }
   },
 
-  // Apaga todo (con fundido)
   detener(seg = 1) {
     for (const nombre of Object.keys(pistas)) this.bucle(nombre, false, seg);
   },

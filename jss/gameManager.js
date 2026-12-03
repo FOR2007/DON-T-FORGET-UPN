@@ -2,25 +2,16 @@ import { ANOMALIAS } from './anomalias.js';
 import { ui } from './ui.js';
 import { audio } from './audio.js';
 
-// ---------------------------------------------------------------------
-//  AJUSTES DEL JUEGO (cámbialos aquí)
-// ---------------------------------------------------------------------
 export const CONFIG = {
-  META: 8,                    // aciertos seguidos para ganar
-  PROB_ANOMALIA: 0.45,        // probabilidad de que una ronda tenga anomalía
-  MAX_NORMALES_SEGUIDAS: 3,   // tras tantas rondas normales seguidas, la siguiente trae anomalía
-  NO_REPETIR: 3,              // una anomalía no vuelve a salir hasta pasadas N anomalías
-  DIST_ARMADO: 5,             // metros que hay que alejarse del inicio antes de poder "regresar"
+  META: 8,                    
+  PROB_ANOMALIA: 0.45,        
+  MAX_NORMALES_SEGUIDAS: 3,   
+  NO_REPETIR: 3,              
+  DIST_ARMADO: 5,             
 };
 
 const esperar = ms => new Promise(r => setTimeout(r, ms));
 
-// ---------------------------------------------------------------------
-//  FINALES (puedes editar los textos aquí; \n\n es un salto de párrafo)
-//  Tras la ronda 8 hay una última vuelta, sin anomalías, con una figura detrás.
-//  - Si el jugador se da la vuelta y la mira de frente -> final bueno.
-//  - Si llega a la salida sin haber mirado atrás       -> final malo.
-// ---------------------------------------------------------------------
 export const FINALES = {
   bueno: {
     titulo: 'Miraste atrás',
@@ -33,21 +24,13 @@ export const FINALES = {
 };
 
 const FINAL = {
-  DISTANCIA: 2.6,         // a cuántos metros detrás del jugador va la figura
-  APARECE_DESPUES: 6.5,   // la figura aparece cuando el jugador ya se alejó esto del inicio
-  COS_MIRAR_ATRAS: 0.75,  // qué tan de espaldas hay que mirar (0.75 = ±41° del eje del pasillo)
-  SEGUNDOS_MIRANDO: 1.3,  // cuánto hay que sostener la mirada
+  DISTANCIA: 2.6,         
+  APARECE_DESPUES: 6.5,   
+  COS_MIRAR_ATRAS: 0.75,  
+  SEGUNDOS_MIRANDO: 1.3,  
 };
 
-// ---------------------------------------------------------------------
-//  REGLAS (estilo Exit 8)
-//  - Pasillo normal   -> seguir hasta el fondo.
-//  - Hay una anomalía -> volver al inicio.
-//  - Acierto: contador +1. Error: contador a 0. Al llegar a META se gana.
-//
-//  Estados: 'menu' | 'jugando' | 'transicion' | 'pausa' | 'fin'
-//  Al llegar a META empieza la ronda final (this.final), ver FINALES.
-// ---------------------------------------------------------------------
+
 export class GameManager {
   constructor({ ctx, jugador, config = {} }) {
     this.ctx = ctx;
@@ -55,19 +38,19 @@ export class GameManager {
     this.cfg = { ...CONFIG, ...config };
     this.estado = 'menu';
     this.contador = 0;
-    this.ronda = { def: null, instancia: null };   // la anomalía activa (def null = ronda normal)
+    this.ronda = { def: null, instancia: null };   
     this.historial = [];
     this.normalesSeguidas = 0;
     this.armado = false;
     this.pausaPendiente = false;
     this.debug = new URLSearchParams(location.search).has('debug');
-    this.forzada = null;                            // solo debug: null = azar | 'normal' | id
-    this.final = null;                              // la ronda final, cuando la hay
+    this.forzada = null;                            
+    this.final = null;                              
     this._dir = new ctx.THREE.Vector3();
 
     const { LARGO } = ctx.dims;
-    this.zFondo = -LARGO / 2 - 1;                   // 1 m dentro de la terraza del fondo
-    this.zInicio = LARGO / 2 + 1;                   // 1 m dentro de la terraza del inicio
+    this.zFondo = -LARGO / 2 - 1;                   
+    this.zInicio = LARGO / 2 + 1;                   
 
     this._enlazarEventos();
     ui.contador(0, this.cfg.META);
@@ -75,10 +58,9 @@ export class GameManager {
     ui.pantalla('inicio');
   }
 
-  // ---- API pública (la pantalla de inicio solo necesita llamar a iniciar()) ----
   iniciar() {
     this._limpiarFinal();
-    audio.bucle('final_malo', false, 0.5);              // por si venimos de un final
+    audio.bucle('final_malo', false, 0.5);              
     audio.bucle('final_bueno', false, 0.5);
     audio.bucle('ambiente', true, 1.5);
     this.contador = 0;
@@ -87,7 +69,7 @@ export class GameManager {
     ui.contador(0, this.cfg.META);
     this._ponerEnSpawn();
     this._nuevaRonda();
-    this.jugador.bloquear();       // el estado pasa a 'jugando' cuando el mouse queda capturado
+    this.jugador.bloquear();       
   }
   continuar() { this.jugador.bloquear(); }
 
@@ -103,7 +85,6 @@ export class GameManager {
     else if (this.armado && z > this.zInicio) this._resolver('hay_anomalia');
   }
 
-  // Solo debug (?debug en la URL): tecla F salta directo a la ronda final
   saltarAlFinal() {
     this.contador = this.cfg.META;
     ui.contador(this.contador, this.cfg.META);
@@ -111,14 +92,13 @@ export class GameManager {
     this.estado = 'jugando';
   }
 
-  // Solo debug (?debug en la URL): tecla N cicla azar -> normal -> cada anomalía
   ciclarDebug() {
     const op = [null, 'normal', ...ANOMALIAS.map(a => a.id)];
     this.forzada = op[(op.indexOf(this.forzada) + 1) % op.length];
     this._nuevaRonda();
   }
 
-  // ---- Internos ----
+
   _enlazarEventos() {
     const c = this.jugador.controls;
     c.addEventListener('lock', () => {
@@ -165,17 +145,17 @@ export class GameManager {
     this.ronda = { def: null, instancia: null };
   }
 
-  // Prepara el pasillo para la siguiente vuelta (siempre con la pantalla en negro)
+
   _nuevaRonda() {
     this._limpiarRonda();
-    if (this.ctx.gente) this.ctx.gente.reiniciar();   // la estudiante vuelve al fondo
+    if (this.ctx.gente) this.ctx.gente.reiniciar();   
     const def = this._elegirAnomalia();
     let instancia = null;
     if (def) {
       try { instancia = def.activar(this.ctx) || null; }
       catch (e) { console.error(`[anomalía ${def.id}] error al activar`, e); }
     }
-    this.ronda = { def: instancia ? def : null, instancia };   // si falló, la ronda queda normal
+    this.ronda = { def: instancia ? def : null, instancia };   
     if (instancia) { this.historial.push(def.id); this.normalesSeguidas = 0; }
     else this.normalesSeguidas++;
     this.armado = false;
@@ -185,7 +165,7 @@ export class GameManager {
   }
 
   async _resolver(respuesta) {
-    this.estado = 'transicion';                     // bloquea el movimiento y evita doble disparo
+    this.estado = 'transicion';                     
     const hay = !!this.ronda.def;
     const acierto = (respuesta === 'hay_anomalia') === hay;
     audio.efecto(acierto ? 'acierto' : 'error');
@@ -193,7 +173,7 @@ export class GameManager {
     this.contador = acierto ? this.contador + 1 : 0;
     ui.contador(this.contador, this.cfg.META);
 
-    if (acierto && this.contador >= this.cfg.META) {      // ¡ronda 8 lograda! empieza el final
+    if (acierto && this.contador >= this.cfg.META) {      
       this._prepararFinal();
       await ui.fade(false);
       this.estado = 'jugando';
@@ -212,23 +192,21 @@ export class GameManager {
     if (this.pausaPendiente) { this.pausaPendiente = false; this._pausar(); }
   }
 
-  // ---- La ronda final ----
   _prepararFinal() {
     this._limpiarRonda();
     const gente = this.ctx.gente;
-    if (gente) gente.ocultarPrincipal();                // la estudiante ya no está
+    if (gente) gente.ocultarPrincipal();                
     this._ponerEnSpawn();
 
-    // Pista: el cartel del baño de mujeres dice "MIRA ATRAS TUYO"
     const pista = ANOMALIAS.find(a => a.id === 'cartel_bano_mira_atras');
     let instancia = null;
     try { instancia = pista ? pista.activar(this.ctx) : null; }
     catch (e) { console.error('[final] no se pudo poner la pista', e); }
-    this.ronda = { def: null, instancia };              // def null: ya no hay anomalía que adivinar
+    this.ronda = { def: null, instancia };              
 
     const figura = gente ? gente.crearFantasma() : null;
     if (figura) {
-      figura.rotation.y = Math.PI;                       // mira hacia el jugador (el modelo mira a +z por defecto)
+      figura.rotation.y = Math.PI;                       
       figura.visible = false;
       this.ctx.pasillo.add(figura);
     }
@@ -244,9 +222,8 @@ export class GameManager {
 
     if (f.figura) {
       if (!miraAtras) {
-        // Mientras el jugador mira hacia adelante, la figura se queda justo detrás de él
         f.figura.visible = lejosDelInicio;
-        if (lejosDelInicio && !f.silencio) {            // la figura aparece: el zumbido se apaga poco a poco
+        if (lejosDelInicio && !f.silencio) {            
           f.silencio = true;
           audio.bucle('ambiente', false, 2.5);
         }
@@ -254,19 +231,18 @@ export class GameManager {
         f.mirando = 0;
         audio.efecto('susto');
       } else if (f.figura.visible) {
-        f.mirando += dt;                                // se da la vuelta y la mira de frente
+        f.mirando += dt;                                
         if (f.mirando >= FINAL.SEGUNDOS_MIRANDO) { this._cerrarFinal('bueno'); return; }
       }
     }
-    // Llegó a la salida: sin figura (modelo faltante) se da por bueno; con figura, es que no miró atrás
     if (cam.position.z < this.zFondo) this._cerrarFinal(f.figura ? 'malo' : 'bueno');
   }
 
   async _cerrarFinal(tipo) {
     const f = this.final, cam = this.jugador.camera;
-    this.estado = 'transicion';                         // congela al jugador
+    this.estado = 'transicion';                         
     if (f.figura && tipo === 'malo') {
-      // Susto: la cámara gira sola hacia atrás y la figura está a un metro
+
       f.figura.visible = true;
       f.figura.position.set(cam.position.x, 0, cam.position.z + 1.1);
       audio.bucle('ambiente', false, 0);
@@ -274,8 +250,8 @@ export class GameManager {
       await this._girarHacia(Math.PI, 0.45);
       await esperar(1100);
     } else if (f.figura) {
-      await esperar(700);                               // sostiene la mirada...
-      f.figura.visible = false;                         // ...y la figura desaparece
+      await esperar(700);                               
+      f.figura.visible = false;                         
       await esperar(1000);
     }
     await ui.fade(true);
@@ -284,10 +260,9 @@ export class GameManager {
     await ui.fade(false);
   }
 
-  // Gira la cámara hasta ese ángulo (0 = mirando al fondo, PI = mirando al inicio)
   _girarHacia(yaw, segundos) {
     const cam = this.jugador.camera, y0 = cam.rotation.y;
-    const delta = Math.atan2(Math.sin(yaw - y0), Math.cos(yaw - y0));   // por el camino corto
+    const delta = Math.atan2(Math.sin(yaw - y0), Math.cos(yaw - y0));   
     return new Promise(resolver => {
       const t0 = performance.now();
       const paso = () => {
@@ -308,10 +283,10 @@ export class GameManager {
     ui.pantalla(null);
     audio.bucle('ambiente', false, 1);
     audio.bucle(tipo === 'malo' ? 'final_malo' : 'final_bueno', true, 2);                                  // la tarjeta final sale después de la escena
-    // Escena final: fondo negro y texto rojo, un párrafo por clic (mismo formato que la intro)
+    
     const parrafos = FINALES[tipo].texto.split('\n\n').map(texto => ({ texto, estilo: 'final' }));
     await ui.intro(parrafos);
-    ui.pantalla('fin');                                 // tarjeta con el título y los botones
+    ui.pantalla('fin');                                 
   }
 
   _limpiarFinal() {

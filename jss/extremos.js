@@ -1,22 +1,16 @@
 import * as THREE from 'three';
 import { material, FOTOS } from './detalles.js';
 
-// ---------------------------------------------------------------
-//  EXTREMO DEL PASILLO: pared con puerta de escalera + mini terraza
-//  El molde se construye mirando hacia el FONDO (z negativo).
-//  El extremo del INICIO es el mismo molde girado 180°.
-// ---------------------------------------------------------------
 export const EXTREMO = {
-  terrazaX0: -2.4,   // borde izquierdo de la terraza (mirando hacia el fondo)
-  terrazaX1: 0.9,    // borde derecho de la terraza
-  terrazaProf: 3.5,  // cuánto entra la terraza más allá de la pared del fondo
-  alto: 2.7,         // altura del hueco de la terraza y de su techo
-  puertaX: 2.0,      // centro de la puerta de escalera
-  puertaAncho: 1.1,  // ancho de la hoja de la puerta
-  puertaAlto: 2.1,   // alto de la hoja de la puerta
+  terrazaX0: -2.4,   
+  terrazaX1: 0.9,    
+  terrazaProf: 3.5,  
+  alto: 2.7,         
+  puertaX: 2.0,      
+  puertaAncho: 1.1,  
+  puertaAlto: 2.1,   
 };
 
-// Piso de loseta beige
 function texturaLoseta(repX, repY) {
   const px = 64, n = 4; 
   const c = document.createElement('canvas');
@@ -36,7 +30,7 @@ function texturaLoseta(repX, repY) {
   return t;
 }
 
-// Cartelito con texto (cortafuego, empuje, salida luminosa...)
+
 function texturaCartelito(lineas, fondo, color, w = 256, h = 128) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
@@ -63,18 +57,18 @@ function texturaCartelito(lineas, fondo, color, w = 256, h = 128) {
 export function crearExtremo(pasillo, { ANCHO, ALTO, LARGO }, { extremo = 'fondo', lateral = 'maquinas' } = {}) {
   const { terrazaX0: xL, terrazaX1: xR, terrazaProf: DP, alto: HT,
           puertaX, puertaAncho, puertaAlto } = EXTREMO;
-  const ZF = -LARGO / 2;                 // pared del fondo
-  const WA = xR - xL;                    // ancho de la terraza
-  const xA = (xL + xR) / 2;              // centro de la terraza
-  const xP = ANCHO / 2;                  // paredes laterales del pasillo
-  const huecoAncho = puertaAncho + 0.3;  // hueco de la puerta en la pared
+  const ZF = -LARGO / 2;                 
+  const WA = xR - xL;                    
+  const xA = (xL + xR) / 2;              
+  const xP = ANCHO / 2;                  
+  const huecoAncho = puertaAncho + 0.3;  
   const huecoAlto = puertaAlto + 0.15;
   const xD0 = puertaX - huecoAncho / 2;
   const xD1 = puertaX + huecoAncho / 2;
 
   const g = new THREE.Group();
   g.name = 'extremo-' + extremo;
-  const solidos = [];                    // objetos que bloquean el paso
+  const solidos = [];                   
 
   const add = (geo, mat, pos, rot = [0, 0, 0]) => {
     const m = new THREE.Mesh(geo, mat);
@@ -84,7 +78,6 @@ export function crearExtremo(pasillo, { ANCHO, ALTO, LARGO }, { extremo = 'fondo
     return m;
   };
 
-  // ---------- Materiales ----------
   const matPared    = new THREE.MeshStandardMaterial({ color: 0xd8d4e0 });
   const matLateral  = new THREE.MeshStandardMaterial({ color: 0xe9e7ef });
   const matTecho    = new THREE.MeshStandardMaterial({ color: 0xf2f2f2 });
@@ -108,24 +101,23 @@ export function crearExtremo(pasillo, { ANCHO, ALTO, LARGO }, { extremo = 'fondo
   const matMarcoAsc   = new THREE.MeshStandardMaterial({ color: 0x6e7176 });
   const matCartelCap  = material(0x1f3a8a, FOTOS.cartelCapacidad);
 
-  // ---------- Pared del fondo, en 5 tramos con sus huecos ----------
+
   const pared = (x0, x1, y0, y1) =>
     add(new THREE.PlaneGeometry(x1 - x0, y1 - y0), matPared,
         [(x0 + x1) / 2, (y0 + y1) / 2, ZF]);
 
-  pared(-xP, xL, 0, ALTO);          // pilar izquierdo
-  pared(xL, xR, HT, ALTO);          // dintel sobre la terraza
-  pared(xR, xD0, 0, ALTO);          // pilar entre la terraza y la puerta
-  pared(xD0, xD1, huecoAlto, ALTO); // sobre la puerta
-  pared(xD1, xP, 0, ALTO);          // pilar derecho
+  pared(-xP, xL, 0, ALTO);          
+  pared(xL, xR, HT, ALTO);          
+  pared(xR, xD0, 0, ALTO);          
+  pared(xD0, xD1, huecoAlto, ALTO); 
+  pared(xD1, xP, 0, ALTO);          
 
-  // ---------- Terraza: piso, techo, paredes laterales, baranda ----------
   add(new THREE.PlaneGeometry(WA, DP), matPiso,  [xA, 0,  ZF - DP / 2], [-Math.PI / 2, 0, 0]);
   add(new THREE.PlaneGeometry(WA, DP), matTecho, [xA, HT, ZF - DP / 2], [ Math.PI / 2, 0, 0]);
   add(new THREE.PlaneGeometry(DP, HT), matLateral, [xL, HT / 2, ZF - DP / 2], [0,  Math.PI / 2, 0]);
   add(new THREE.PlaneGeometry(DP, HT), matLateral, [xR, HT / 2, ZF - DP / 2], [0, -Math.PI / 2, 0]);
 
-  const zB = ZF - DP;                                   // posición de la baranda
+  const zB = ZF - DP;                                   
   for (const y of [0.3, 0.55, 0.8, 1.05]) {
     add(new THREE.BoxGeometry(WA, 0.04, 0.04), matNegro, [xA, y, zB]);
   }
@@ -133,30 +125,27 @@ export function crearExtremo(pasillo, { ANCHO, ALTO, LARGO }, { extremo = 'fondo
     add(new THREE.BoxGeometry(0.05, 1.08, 0.05), matNegro, [x, 0.54, zB]);
   }
 
-  // Luz redonda del techo de la terraza + una luz propia
   add(new THREE.CircleGeometry(0.22, 24), matLampara,
       [xA, HT - 0.01, ZF - DP / 2], [Math.PI / 2, 0, 0]);
   const luz = new THREE.PointLight(0xfff4e0, 8, 10);
   luz.position.set(xA, HT - 0.3, ZF - DP / 2);
   g.add(luz);
 
-  // ---------- Puerta de la escalera (gris, cerrada) ----------
   add(new THREE.BoxGeometry(huecoAncho, huecoAlto, 0.12), matMarco,
       [puertaX, huecoAlto / 2, ZF - 0.02]);
   const hoja = add(new THREE.BoxGeometry(puertaAncho, puertaAlto, 0.06), matHoja,
       [puertaX, puertaAlto / 2, ZF + 0.05]);
-  add(new THREE.BoxGeometry(0.7, 0.05, 0.05), matMetal, [puertaX, 1.0, ZF + 0.11]);   // barra para empujar
+  add(new THREE.BoxGeometry(0.7, 0.05, 0.05), matMetal, [puertaX, 1.0, ZF + 0.11]);   
   add(new THREE.PlaneGeometry(0.5, 0.34), matCartelSalida, [puertaX, 2.45, ZF + 0.045]);
   add(new THREE.PlaneGeometry(0.5, 0.34), matCartelSalida, [puertaX, 2.45, ZF + 0.045]);
   
-  //Carteles de la puerta: cortafuego y empuje
-  const cw = 0.25, ch = 0.44;           // ancho y alto de cada cartel
-  const sep = 0.06;                     // separación entre ambos
-  const dx = cw / 2 + sep / 2;          // cuánto se aleja cada uno del centro
-  add(new THREE.PlaneGeometry(cw, ch), matCortafuego, [puertaX - dx, 1.5, ZF + 0.085]);   // izquierda
-  add(new THREE.PlaneGeometry(cw, ch), matEmpuje,     [puertaX + dx, 1.5, ZF + 0.085]);   // derecha
 
-  // Cartel luminoso colgante "SALIDA >" (sobre el pilar entre terraza y puerta)
+  const cw = 0.25, ch = 0.44;           
+  const sep = 0.06;                     
+  const dx = cw / 2 + sep / 2;          
+  add(new THREE.PlaneGeometry(cw, ch), matCortafuego, [puertaX - dx, 1.5, ZF + 0.085]);   
+  add(new THREE.PlaneGeometry(cw, ch), matEmpuje,     [puertaX + dx, 1.5, ZF + 0.085]);   
+
   const xCol = (xR + xD0) / 2;
   add(new THREE.CylinderGeometry(0.01, 0.01, 0.35, 8), matMetal, [xCol, ALTO - 0.175, ZF + 0.35]);
   const colgante = add(new THREE.BoxGeometry(0.6, 0.22, 0.08),
@@ -164,15 +153,13 @@ export function crearExtremo(pasillo, { ANCHO, ALTO, LARGO }, { extremo = 'fondo
       [xCol, ALTO - 0.46, ZF + 0.35]);
   colgante.userData.tipo = 'senal_salida';
 
-  // ---------- Pared lateral de la terraza: máquinas o ascensor ----------
+
   if (lateral === 'maquinas') {
     const rojo   = new THREE.MeshStandardMaterial({ color: 0xb3191f, roughness: 0.4 });
     const negro  = new THREE.MeshStandardMaterial({ color: 0x1f1f22, roughness: 0.5 });
     const fotoRoja   = material(0xb3191f, FOTOS.maquinaRoja);
     const fotoSnacks = material(0x2a2a2e, FOTOS.maquinaSnacks);
 
-    // Caja con la foto en la cara que mira al pasillo (+z), de perfil
-    // Orden de caras en BoxGeometry: [+x, -x, +y, -y, +z, -z]
     const maquina = (zCentro, caras) => {
       const w = 0.85, h = 1.85, l = 0.9;
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), caras);
@@ -182,17 +169,16 @@ export function crearExtremo(pasillo, { ANCHO, ALTO, LARGO }, { extremo = 'fondo
       return m;
     };
     
-    maquina(ZF - 0.6, [fotoRoja,   rojo,  rojo,  rojo,  rojo,  rojo]);   // Maquina de gaseosas
-    maquina(ZF - 1.6, [fotoSnacks, negro, negro, negro, negro, negro]);  // Maquina de snacks
+    maquina(ZF - 0.6, [fotoRoja,   rojo,  rojo,  rojo,  rojo,  rojo]);   
+    maquina(ZF - 1.6, [fotoSnacks, negro, negro, negro, negro, negro]);  
 
   } else if (lateral === 'ascensor') {
-    const zA = ZF - 1.9;   // centro del ascensor a lo largo de la terraza
-    add(new THREE.BoxGeometry(0.06, 2.45, 1.65), matMarcoAsc, [xL + 0.03, 1.225, zA]);                     // marco
-    add(new THREE.PlaneGeometry(1.4, 2.3), matAscensor, [xL + 0.07, 1.15, zA], [0, Math.PI / 2, 0]);       // puertas (tu foto)
-    add(new THREE.PlaneGeometry(0.4, 0.6), matCartelCap, [xL + 0.02, 1.3, ZF - 0.7], [0, Math.PI / 2, 0]); // cartel de capacidad
+    const zA = ZF - 1.9;  
+    add(new THREE.BoxGeometry(0.06, 2.45, 1.65), matMarcoAsc, [xL + 0.03, 1.225, zA]);                     
+    add(new THREE.PlaneGeometry(1.4, 2.3), matAscensor, [xL + 0.07, 1.15, zA], [0, Math.PI / 2, 0]);       
+    add(new THREE.PlaneGeometry(0.4, 0.6), matCartelCap, [xL + 0.02, 1.3, ZF - 0.7], [0, Math.PI / 2, 0]); 
   }
 
-  // ---------- Colocar el molde: el inicio es el fondo girado 180° ----------
   if (extremo === 'inicio') g.rotation.y = Math.PI;
   pasillo.add(g);
   g.updateMatrixWorld(true);
@@ -200,19 +186,18 @@ export function crearExtremo(pasillo, { ANCHO, ALTO, LARGO }, { extremo = 'fondo
   const colisiones = pasillo.userData.colisiones = pasillo.userData.colisiones || [];
   for (const s of solidos) colisiones.push(new THREE.Box3().setFromObject(s));
 
-  // Zona caminable de la terraza (el inicio es el fondo girado)
+
   const zt = { x0: xL + 0.3, x1: xR - 0.3, z0: ZF - DP + 0.4, z1: ZF + 0.6 };
   const zonas = pasillo.userData.zonasCaminables = pasillo.userData.zonasCaminables || [];
   zonas.push(extremo === 'fondo' ? zt : { x0: -zt.x1, x1: -zt.x0, z0: -zt.z1, z1: -zt.z0 });
 
-  // Punto de conexión para la escalera (detrás de esta puerta)
   const signo = extremo === 'fondo' ? 1 : -1;
   pasillo.userData.puertasEscalera = pasillo.userData.puertasEscalera || {};
   pasillo.userData.puertasEscalera[extremo] = {
-    x: signo * puertaX,       // centro de la puerta
-    z: signo * ZF,            // plano de la pared
-    mira: signo,              // hacia dónde mira la puerta: +1 = hacia +z, -1 = hacia -z
-    hoja,                     // la hoja
+    x: signo * puertaX,       
+    z: signo * ZF,            
+    mira: signo,              
+    hoja,                     
   };
 
   return g;

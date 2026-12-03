@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
-// Modelos GLB del juego (poner los archivos en assets/models/)
 export const RUTAS = {
   estudiante: './models/estudiante.glb',
   maniqui:    './models/maniqui.glb',
@@ -15,22 +14,17 @@ const cargados = {};
 
 export const hayModelo = nombre => !!cargados[nombre];
 
-// Descarga un modelo (una sola vez). Rechaza la promesa si el archivo no está.
 export function precargar(nombre) {
   return new Promise((resolver, rechazar) => {
     loader.load(RUTAS[nombre], gltf => { cargados[nombre] = gltf; resolver(); }, undefined, rechazar);
   });
 }
 
-// Devuelve una COPIA lista para colocar: escalada a la medida pedida (los GLB vienen en
-// escalas muy distintas), con los pies en y = 0 y centrada en x/z.
-//   altura  -> medida vertical en metros    |   ancho -> medida horizontal en metros
-//   centrarY -> centra también en y (para objetos sueltos, como los ojos)
 export function instanciar(nombre, { altura, ancho, centrarY = false } = {}) {
   const gltf = cargados[nombre];
   if (!gltf) return null;
 
-  const copia = SkeletonUtils.clone(gltf.scene);          // clona también el esqueleto
+  const copia = SkeletonUtils.clone(gltf.scene);          
   copia.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
   const raiz = new THREE.Group();
   raiz.add(copia);

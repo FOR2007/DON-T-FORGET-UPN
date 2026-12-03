@@ -14,7 +14,7 @@ ctx.gente = new Gente(ctx.pasillo);
 ctx.gente.cargar(); 
 const juego = new GameManager({ ctx, jugador });
 
-// Escena de introducción (edita los textos aquí). estilo: 'mensaje' = texto amarillo en cursiva (el celular)
+
 const INTRO = [
   { texto: 'Último día en la universidad, ya se acaba el ciclo. Aunque tu amigo de grupo ha desaparecido hace unas semanas, supongo que se ha retirado, te dices a ti mismo.' },
   { texto: '¿Huh? ¿Una notificación?', alMostrar: () => audio.efecto('notificacion') },
@@ -27,15 +27,15 @@ async function comenzar() {
   if (enIntro) return;
   enIntro = true;
   document.activeElement?.blur();
-  audio.activar();                                // el clic permite que el navegador deje sonar
-  audio.bucle('ambiente', true, 3);                  // evita que Espacio/Enter vuelva a pulsar el botón
-  if (!juego.debug) await ui.intro(INTRO);        // con ?debug en la URL se salta la intro
+  audio.activar();                                
+  audio.bucle('ambiente', true, 3);                  
+  if (!juego.debug) await ui.intro(INTRO);        
   enIntro = false;
-  juego.iniciar();                                // el último clic de la intro permite capturar el mouse
+  juego.iniciar();                                
 }
 juego.comenzar = comenzar;
 
-// Enganche para la pantalla de inicio: su botón solo tiene que llamar a juego.iniciar()
+
 window.juego = juego;
 document.getElementById('btn-jugar').addEventListener('click', comenzar);
 document.getElementById('btn-reiniciar').addEventListener('click', () => juego.iniciar());
@@ -55,7 +55,7 @@ function animar() {
   if (juego.estado === 'jugando') { jugador.update(dt); ctx.gente.actualizar(dt); }
   juego.actualizar(dt, performance.now() / 1000);
   const parpadeando = ctx.luces.actualizar(performance.now() / 1000);
-  audio.pasos(juego.estado === 'jugando' && jugador.caminando);        // pasos solo al caminar
+  audio.pasos(juego.estado === 'jugando' && jugador.caminando);        
   audio.bucle('parpadeo', !!parpadeando && juego.estado === 'jugando', 0.05);
   renderer.render(ctx.scene, ctx.camera);
 }

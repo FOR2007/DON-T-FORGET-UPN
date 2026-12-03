@@ -1,20 +1,13 @@
 import * as THREE from 'three';
 
-// =====================================================================
-//  SOMBRAS BASE: una sombra suave bajo la banca y el tacho, que cae
-//  "lejos de la lámpara de techo más cercana". Es la referencia "normal"
-//  contra la que se nota la anomalía de la sombra al revés.
-//  Cada sombra es hija de su objeto, así que si el objeto desaparece
-//  (anomalía de la banca) su sombra desaparece con él.
-// =====================================================================
 
-const TAMANO = {                       // tamaño de la sombra según el tipo de objeto (m)
+const TAMANO = {                       
   banco: { ancho: 0.7,  largo: 1.7 },
   tacho: { ancho: 0.75, largo: 0.75 },
 };
-const DESPLAZAMIENTO = 0.15;           // cuánto se corre la sombra, lejos de la luz
+const DESPLAZAMIENTO = 0.15;           
 
-function texturaSombra() {             // óvalo oscuro con el borde difuminado
+function texturaSombra() {             
   const c = document.createElement('canvas');
   c.width = c.height = 128;
   const g = c.getContext('2d');
@@ -42,7 +35,6 @@ export function crearSombrasBase(pasillo) {
     const { ancho, largo } = TAMANO[o.userData.tipo];
     const p = o.position;
 
-    // Lámpara más cercana, y dirección contraria a ella (la dirección en que cae la sombra)
     let lampara = lamparas[0];
     for (const l of lamparas) {
       if (Math.hypot(l.x - p.x, l.z - p.z) < Math.hypot(lampara.x - p.x, lampara.z - p.z)) lampara = l;

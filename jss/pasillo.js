@@ -3,13 +3,13 @@ import { crearDetalles } from './detalles.js';
 import { crearNicho, tramosPared } from './nicho_baños.js';
 import { crearExtremo } from './extremos.js';
 
-export const ANCHO = 6;       // m
-export const ALTO = 3.2;        // m
-export const LARGO = 40;      // m
-const ALTO_PARED = 2.7;       // parte sólida; arriba van las ventanas
-const TILE = ANCHO / 5;             // lado de cada loseta en m
+export const ANCHO = 6;       
+export const ALTO = 3.2;       
+export const LARGO = 40;      
+const ALTO_PARED = 2.7;       
+const TILE = ANCHO / 5;             
 
-// Piso: losetas beige con una franja marrón 
+
 function texturaPiso() {
   const cols = 5, filas = 7, px = 64;
   const c = document.createElement('canvas');
@@ -44,7 +44,6 @@ export function crearPasillo(scene) {
     return m;
   };
 
-  // Materiales
   const matBlanca  = new THREE.MeshStandardMaterial({ color: 0xe4e4e0 });
   const matGris    = new THREE.MeshStandardMaterial({ color: 0xa9aaa8 });
   const matTecho   = new THREE.MeshStandardMaterial({ color: 0xf5f5f5 });
@@ -58,21 +57,20 @@ export function crearPasillo(scene) {
   });
   const matLampara = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const matDetector = new THREE.MeshStandardMaterial({ color: 0xefe8d2 });
-  const matFondo   = new THREE.MeshBasicMaterial({ color: 0xffffff }); // luz fuerte del fondo
+  const matFondo   = new THREE.MeshBasicMaterial({ color: 0xffffff }); 
 
-  // Piso y techo
+
   add(new THREE.PlaneGeometry(ANCHO, LARGO), matPiso,  [0, 0, 0],    [-Math.PI / 2, 0, 0]);
   add(new THREE.PlaneGeometry(ANCHO, LARGO), matTecho, [0, ALTO, 0], [ Math.PI / 2, 0, 0]);
 
-  // Paredes laterales
+
   const altoBanda = ALTO - ALTO_PARED;
   const yBanda = ALTO_PARED + altoBanda / 2;
 
-  for (const lado of [-1, 1]) {            // -1 = izquierda, 1 = derecha
+  for (const lado of [-1, 1]) {            
     const rotY = -lado * Math.PI / 2;
     const x = lado * ANCHO / 2;
 
-        // Pared sólida y zócalo, por tramos (la derecha lleva el hueco del nicho)
     for (const [za, zb] of tramosPared(lado, LARGO)) {
       const largoTramo = zb - za;
       const zMedio = (za + zb) / 2;
@@ -84,7 +82,6 @@ export function crearPasillo(scene) {
           [lado * (ANCHO / 2 - 0.015), 0.06, zMedio]);
     }
 
-    // Ventanas altas: fondo amarillo + vidrio + marcos
     add(new THREE.PlaneGeometry(LARGO + 4, altoBanda + 1), matAmarillo, [lado * (ANCHO / 2 + 0.1), yBanda + 0.5, 0], [0, rotY, 0]);
         [lado * (ANCHO / 2 + 0.1), yBanda, 0], [0, rotY, 0];
     add(new THREE.PlaneGeometry(LARGO, altoBanda), matVidrio,
@@ -97,20 +94,13 @@ export function crearPasillo(scene) {
     }
   }
 
-  // Extremos: fondo muy luminoso (salida) e inicio normal
-  //add(new THREE.PlaneGeometry(ANCHO, ALTO), matFondo,  [0, ALTO / 2, -LARGO / 2]);
-  //add(new THREE.PlaneGeometry(ANCHO, ALTO), matBlanca, [0, ALTO / 2,  LARGO / 2], [0, Math.PI, 0]);
-
-  // Luces redondas de techo y detectores de humo
-  const SEP_FOCOS = 4;                                        // separación entre focos (m)
-  const nFocos = Math.floor(LARGO / SEP_FOCOS);               // 10 focos
-  const margen = (LARGO - (nFocos - 1) * SEP_FOCOS) / 2;      // sobra repartida a ambos lados
+  const SEP_FOCOS = 4;                                        
+  const nFocos = Math.floor(LARGO / SEP_FOCOS);               
+  const margen = (LARGO - (nFocos - 1) * SEP_FOCOS) / 2;      
   for (let i = 0; i < nFocos; i++) {
     const z = -LARGO / 2 + margen + i * SEP_FOCOS;
-    // disco visible del foco
     add(new THREE.CircleGeometry(0.22, 24), matLampara,
         [0, ALTO - 0.01, z], [Math.PI / 2, 0, 0]);
-    // la luz sale justo debajo del disco: mismo x y mismo z
     const luz = new THREE.PointLight(0xfff2dd, 8, 12);
     luz.position.set(0, ALTO - 0.3, z);
     pasillo.add(luz);

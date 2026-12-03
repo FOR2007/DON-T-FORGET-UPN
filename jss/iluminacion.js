@@ -1,24 +1,22 @@
 import * as THREE from 'three';
 
-// ---------------------------------------------------------------
-//  ILUMINACIÓN DÍA / NOCHE
-// ---------------------------------------------------------------
+
 export const MODOS = {
   dia: {
-    fondo: 0x9fd3f2,                 // color del cielo
-    niebla: null,                    // sin niebla
-    ambiente: 2.2,                   // luz general
-    luzArriba: 0xffffff,             // color de la luz general que viene de arriba
-    luzAbajo: 0x998f80,              // color de la luz general que rebota del piso
-    lamparas: 0.5,                   // fuerza de los focos del techo
-    exterior: 1.0,                   // brillo de lo que se ve por las ventanas
-    parpadeo: false,                 // ¿un foco parpadea?
+    fondo: 0x9fd3f2,                 
+    niebla: null,                    
+    ambiente: 2.2,                   
+    luzArriba: 0xffffff,             
+    luzAbajo: 0x998f80,              
+    lamparas: 0.5,                   
+    exterior: 1.0,                   
+    parpadeo: false,                 
   },
   noche: {
-    fondo: 0x070b1a,                 // cielo azul muy oscuro
-    niebla: { color: 0x070b1a, cerca: 6, lejos: 34 },   // lo lejano se pierde en la oscuridad
+    fondo: 0x070b1a,                 
+    niebla: { color: 0x070b1a, cerca: 6, lejos: 34 },   
     ambiente: 0.25,
-    luzArriba: 0x6a7bc4,             // luz general azulada (fría)
+    luzArriba: 0x6a7bc4,             
     luzAbajo: 0x3a3040,
     lamparas: 1.2,
     exterior: 0.18,
@@ -26,21 +24,20 @@ export const MODOS = {
   },
 };
 
-// Dónde está el foco que parpadea (posición z a lo largo del pasillo)
+
 const PARPADEO_Z = -6;
 
 export function crearIluminacion(scene, pasillo) {
-  // Luz general suave: de arriba (cielo) y de abajo (piso)
+
   const ambiente = new THREE.HemisphereLight(0xffffff, 0x998f80, 1);
   scene.add(ambiente);
 
-  // Guarda todos los focos del pasillo con su fuerza original
+
   const lamparas = [];
   pasillo.traverse(o => {
     if (o.isPointLight) lamparas.push({ luz: o, base: o.intensity });
   });
 
-  // El foco que parpadea: el del techo más cercano a PARPADEO_Z
   const deTecho = lamparas.filter(l => l.luz.parent === pasillo);
   const candidatos = deTecho.length ? deTecho : lamparas;
   let foco = null;
@@ -48,7 +45,6 @@ export function crearIluminacion(scene, pasillo) {
     if (!foco || Math.abs(l.luz.position.z - PARPADEO_Z) < Math.abs(foco.luz.position.z - PARPADEO_Z)) foco = l;
   }
 
-  // Guarda los materiales marcados como 'exterior' (lo que se ve por las ventanas)
   const exteriores = [];
   pasillo.traverse(o => {
     if (o.isMesh && o.material && o.material.name === 'exterior' &&
@@ -72,19 +68,18 @@ export function crearIluminacion(scene, pasillo) {
     actual = modo;
   }
 
-  // Se llama en cada fotograma con el tiempo en segundos: hace parpadear un foco
   function actualizar(t) {
     if (!foco || !MODOS[actual].parpadeo) return false;
-    const rafaga = Math.sin(t * 0.5) > 0.9;          // cada ~12 s empieza una ráfaga de ~2 s...
-    const apagado = rafaga && Math.sin(t * 45) > 0;  // ...y en la ráfaga el foco titila rápido
+    const rafaga = Math.sin(t * 0.5) > 0.9;          
+    const apagado = rafaga && Math.sin(t * 45) > 0;  
     foco.luz.intensity = foco.base * MODOS[actual].lamparas * (apagado ? 0.05 : 1);
     return rafaga;
   }
 
   return {
-    aplicar,                                              // aplicar('dia') o aplicar('noche')
+    aplicar,                                              
     alternar: () => aplicar(actual === 'dia' ? 'noche' : 'dia'),
-    actualizar,                                           // llamar en animar(): luces.actualizar(t)
+    actualizar,                                           
     modo: () => actual,
   };
 }
