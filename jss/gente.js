@@ -138,7 +138,7 @@ export class Gente {
 
   actualizar(dt) {
     const p = this.principal;
-    if (!p || this.congelada) return;                         
+    if (!p || this.quieta) return;                         
     p.mixer.update(dt);
     p.raiz.position.z += VELOCIDAD * dt;
     
